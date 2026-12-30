@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HyperX Alpha</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+  <script src="studio.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <img src="icon.svg" width="36" height="36" alt="">
+      <strong>HyperX Alpha</strong>
+      <span class="mode" id="mode" hidden></span>
+      <nav aria-label="Sezione">
+        <button id="overview-tab" aria-controls="overview" aria-pressed="true">Panoramica</button>
+        <button id="audio-tab" aria-controls="audio" aria-pressed="false"><svg aria-hidden="true"><use href="glyphs.svg#eq"/></svg>Audio</button>
+      </nav>
+      <div class="tools">
+        <button id="refresh" title="Aggiorna" aria-label="Aggiorna"><svg><use href="glyphs.svg#refresh"/></svg></button>
+        <button id="tray" title="Riduci nell’area di notifica" aria-label="Riduci nell’area di notifica" hidden><svg><use href="glyphs.svg#tray"/></svg></button>
+        <button id="settings" title="Impostazioni" aria-label="Impostazioni"><svg><use href="glyphs.svg#settings"/></svg></button>
+      </div>
+    </header>
+    <main id="overview">
+      <section class="device" aria-labelledby="model">
+        <div class="device-copy">
+          <div class="link" id="link" role="status">Ricerca in corso</div>
+          <h1 id="model">Cloud Alpha Wireless</h1>
+          <div class="battery" id="energy" hidden>
+            <div class="meter">
+              <svg class="battery-glyph" viewBox="0 0 36 20" aria-hidden="true">
+                <rect x="1" y="1" width="29" height="18" rx="4" />
+                <path d="M34 7v6"/>
+                <rect id="fill" x="4" y="4" width="0" height="12" rx="1.5" stroke="none" fill="currentColor"/>
+              </svg>
+              <strong id="percent"></strong>
+              <span class="charge"><svg id="power" hidden><use href="glyphs.svg#bolt"/></svg><span id="charge"></span></span>
+            </div>
+            <progress id="progress" max="100" aria-label="Batteria"></progress>
+            <p id="remaining" hidden></p>
+          </div>
+          <p id="hint">Attendo una risposta dal ricevitore USB.</p>
+        </div>
+        <img alt="" src="headset.svg" class="headset">
+      </section>
+      <div class="controls">
+        <section class="panel" aria-labelledby="mic-title">
+          <h2 id="mic-title"><svg><use href="glyphs.svg#mic"/></svg>Microfono</h2>
+          <div class="row mic-state">
+            <strong id="microphone" role="status">In attesa</strong>
+            <button type="button" class="action" id="mic-toggle" disabled>Silenzia</button>
+          </div>
+          <div class="level">
+            <div class="row"><label for="input">Volume microfono</label><output id="input-percent" for="input">N.d.</output></div>
+            <input id="input" type="range" min="0" max="100" value="0" disabled>
+          </div>
+          <div class="row">
+            <label for="sidetone">Ritorno voce</label>
+            <button type="button" class="switch" id="sidetone" role="switch" aria-checked="false" aria-label="Ritorno voce" disabled></button>
+          </div>
+          <div class="level">
+            <div class="row"><label for="level">Livello di ritorno</label><output id="number" for="level" title="Livello della cuffia, da −4 a 18">N.d.</output></div>
+            <input id="level" type="range" min="-4" max="18" step="1" value="-4" disabled aria-describedby="range-help">
+            <span class="sr" id="range-help">Disponibile con microfono inserito, mute disattivato e ritorno voce attivo.</span>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="headset-title">
+          <h2 id="headset-title"><svg><use href="glyphs.svg#headset"/></svg>Cuffie</h2>
+          <div class="level">
+            <div class="row"><label for="output">Volume cuffie</label><output id="output-percent" for="output">N.d.</output></div>
+            <input id="output" type="range" min="0" max="100" value="0" disabled>
+          </div>
+          <div class="row">
+            <label for="voice">Annunci vocali</label>
+            <button type="button" class="switch" id="voice" role="switch" aria-label="Annunci vocali" aria-checked="false" disabled></button>
+          </div>
+          <fieldset id="timer" disabled>
+            <legend>Spegnimento automatico</legend>
+            <p>Dopo un periodo di inattività</p>
+            <div class="segments">
+              <label><input type="radio" name="minutes" value="0"><span>Mai</span></label>
+              <label><input type="radio" name="minutes" value="10"><span>10 min</span></label>
+              <label><input type="radio" name="minutes" value="20"><span>20 min</span></label>
+              <label><input type="radio" name="minutes" value="30"><span>30 min</span></label>
+            </div>
+          </fieldset>
+        </section>
+      </div>
+    </main>
+    <main id="audio" hidden>
+      <section class="panel equalizer" aria-labelledby="eq-title">
+        <div class="eq-top">
+          <h2 id="eq-title"><svg><use href="glyphs.svg#eq"/></svg>Equalizzatore</h2>
+          <button type="button" class="switch" id="eq-on" role="switch" aria-label="Equalizzatore" aria-checked="false" disabled></button>
+          <div class="profiles">
+            <label for="profile" class="sr">Profilo</label><select id="profile" disabled></select>
+            <button class="action" id="save-profile" disabled>Salva</button>
+            <button id="manage-profile" aria-label="Rinomina o elimina profilo" title="Rinomina o elimina profilo" hidden><svg><use href="glyphs.svg#edit"/></svg></button>
+          </div>
+        </div>
+        <div class="console">
+          <div class="ticks" aria-hidden="true"><span>+10</span><span>0</span><span>−10</span></div>
+          <div id="sliders" role="group" aria-label="Guadagno in decibel"></div>
+        </div>
+        <div class="eq-foot">
+          <span id="headroom" title="Attenuazione prima dell’equalizzatore, calcolata per limitare i picchi">Compensazione automatica</span>
+          <button id="flat" disabled>Ripristina Flat</button>
+        </div>
+      </section>
+      <section class="panel spatial" aria-labelledby="spatial-title">
+        <div>
+          <h2 id="spatial-title"><svg><use href="glyphs.svg#space"/></svg>Audio spaziale</h2>
+          <p id="spatial-info">Riproduzione stereo senza virtualizzazione.</p>
+        </div>
+        <fieldset id="spatial" disabled aria-describedby="spatial-info">
+          <legend class="sr">Audio spaziale</legend>
+          <div class="segments">
+            <label><input type="radio" name="spatial" value="stereo" checked><span>Stereo</span></label>
+            <label><input type="radio" name="spatial" value="5.1"><span>5.1</span></label>
+            <label><input type="radio" name="spatial" value="7.1"><span>7.1</span></label>
+          </div>
+        </fieldset>
+        <div id="room" hidden>
+          <label for="ambience">Ambiente</label>
+          <input id="ambience" type="range" min="0" max="100" step="1" disabled aria-describedby="room-help">
+          <output id="ambience-percent" for="ambience"></output>
+          <span id="room-help" class="sr">Regola le riflessioni dei canali anteriori. A zero restano attivi i canali surround della sorgente.</span>
+        </div>
+      </section>
+      <div class="graph-state"><span id="graph" role="status"></span><button class="action" id="retry" hidden>Riprova</button></div>
+    </main>
+    <footer>
+      <span class="sync"><svg><use href="glyphs.svg#time"/></svg><span id="sync">Lettura in corso…</span></span>
+      <button id="about">Dettagli dispositivo<svg><use href="glyphs.svg#chevron"/></svg></button>
+    </footer>
+  </div>
+  <div id="notice" role="alert" hidden></div>
+  <dialog id="preferences" aria-labelledby="preferences-title">
+    <form method="dialog">
+      <div class="dialog-head"><h2 id="preferences-title">Impostazioni</h2><button aria-label="Chiudi"><svg><use href="glyphs.svg#close"/></svg></button></div>
+      <fieldset>
+        <legend>Tema dell’app</legend>
+        <div class="segments">
+          <label><input type="radio" name="theme" value="system"><span>Sistema</span></label>
+          <label><input type="radio" name="theme" value="dark"><span>Scuro</span></label>
+          <label><input type="radio" name="theme" value="light"><span>Chiaro</span></label>
+        </div>
+      </fieldset>
+      <fieldset id="alerts" disabled>
+        <legend>Notifiche batteria</legend>
+        <div class="thresholds">
+          <label><input type="checkbox" id="early">20%</label>
+          <label><input type="checkbox" id="low">10%</label>
+          <label><input type="checkbox" id="critical">5%</label>
+          <label><input type="checkbox" id="full">100%</label>
+        </div>
+      </fieldset>
+      <p class="mode-info">Le notifiche funzionano anche con l’app ridotta nell’area di notifica.</p>
+      <div class="row"><span>Stima autonomia</span><button type="button" class="action" id="reset-history" disabled>Azzera storico</button></div>
+      <p class="mode-info" id="history-info">Servono almeno 5 ore di uso e 5 punti di scarica. I dati restano sul PC.</p>
+      <p class="mode-info" id="mode-info"></p>
+      <p class="version"></p>
+    </form>
+  </dialog>
+  <dialog id="details" aria-labelledby="details-title">
+    <form method="dialog">
+      <div class="dialog-head"><h2 id="details-title">Dettagli dispositivo</h2><button aria-label="Chiudi"><svg><use href="glyphs.svg#close"/></svg></button></div>
+      <dl>
+        <div><dt>Ricevitore USB</dt><dd id="receiver"></dd></div>
+        <div><dt>Firmware ricevitore</dt><dd id="firmware"></dd></div>
+        <div><dt>Cuffia USB-C</dt><dd id="cable"></dd></div>
+        <div><dt>Revisione USB cuffia</dt><dd id="revision"></dd></div>
+        <div><dt>Asta microfono</dt><dd id="boom"></dd></div>
+        <div><dt>Mute fisico</dt><dd id="mute"></dd></div>
+        <div><dt>Mute microfono in Linux</dt><dd><button type="button" id="system-mute" class="switch" role="switch" aria-label="Mute microfono in Linux" disabled aria-checked="false"></button></dd></div>
+      </dl>
+      <p class="mode-info" id="cable-note"></p>
+      <p class="version"></p>
+    </form>
+  </dialog>
+  <dialog id="profile-dialog" aria-labelledby="profile-title">
+    <form id="profile-form" method="dialog">
+      <div class="dialog-head"><h2 id="profile-title">Salva profilo</h2><button type="button" id="profile-close" aria-label="Chiudi"><svg><use href="glyphs.svg#close"/></svg></button></div>
+      <label for="profile-name">Nome del profilo</label>
+      <input id="profile-name" type="text" required maxlength="40" autocomplete="off">
+      <p id="profile-error" role="alert"></p>
+      <div class="profile-actions">
+        <button id="delete-profile" type="button">Elimina</button>
+        <button class="action" id="profile-confirm" type="submit">Salva</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

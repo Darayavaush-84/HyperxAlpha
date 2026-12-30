@@ -1,0 +1,45 @@
+pkgname=hyperx-alpha
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='HyperX Cloud Alpha Wireless controls, equalizer and spatial audio for Linux'
+arch=(x86_64)
+license=('LicenseRef-HyperX-Alpha-Local' 'OFL-1.1')
+depends=(glibc libgcc gtk3 gdk-pixbuf2 cairo glib2 dbus webkit2gtk-4.1 libsoup3
+         libayatana-appindicator psmisc systemd pipewire pipewire-audio pipewire-pulse
+         "wireplumber>=0.5" libpulse libnotify libmysofa swh-plugins util-linux coreutils)
+makedepends=(rust cargo pkgconf)
+checkdepends=(nodejs desktop-file-utils)
+options=(!debug !lto)
+source=("$pkgname-$pkgver.tar.gz")
+sha256sums=('@SHA256@')
+
+_buildenv() {
+    cd "$srcdir/$pkgname-$pkgver"
+    export CARGO_TARGET_DIR="$PWD/target"
+    unset CARGO_ENCODED_RUSTFLAGS
+    export RUSTFLAGS="-C target-cpu=x86-64 --remap-path-prefix=$PWD=/build/source --remap-path-prefix=$HOME=/build/user"
+    export CFLAGS="-O2 -march=x86-64 -mtune=generic -ffile-prefix-map=$PWD=/build/source"
+    export CXXFLAGS="$CFLAGS"
+}
+build() {
+    _buildenv
+    cargo build --release --locked -j "${ALPHA_JOBS:-4}"
+}
+check() {
+    _buildenv
+    cargo test --release --locked -j "${ALPHA_JOBS:-4}"
+    node --check ui/app.js
+    node --check ui/studio.js
+    desktop-file-validate packaging/local.hyperx.alpha.desktop
+    udevadm verify packaging/70-hyperx-alpha.rules
+    test "$(target/release/hyperx-alpha --version)" = "HyperX Alpha $pkgver"
+}
+package() {
+    cd "$srcdir/$pkgname-$pkgver"
+    install -Dm755 target/release/hyperx-alpha "$pkgdir/usr/bin/hyperx-alpha"
+    install -Dm644 packaging/local.hyperx.alpha.desktop -t "$pkgdir/usr/share/applications"
+    install -Dm644 ui/icon.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/local.hyperx.alpha.svg"
+    install -Dm644 packaging/70-hyperx-alpha.rules -t "$pkgdir/usr/lib/udev/rules.d"
+    install -Dm644 README.md -t "$pkgdir/usr/share/doc/$pkgname"
+    install -Dm644 NOTICE ui/fonts/OFL-*.txt -t "$pkgdir/usr/share/licenses/$pkgname"
+}

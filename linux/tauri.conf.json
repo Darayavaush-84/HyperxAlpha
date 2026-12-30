@@ -1,0 +1,26 @@
+{
+  "productName": "HyperX Alpha",
+  "identifier": "local.hyperx.alpha",
+  "build": { "frontendDist": "ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{
+      "label": "main", "create": false,
+      "title": "HyperX Alpha",
+      "width": 960, "height": 720,
+      "minWidth": 550, "minHeight": 520,
+      "center": true,
+      "dragDropEnabled": false,
+      "backgroundColor": "#0e1219"
+    }],
+    "security": {
+      "capabilities": [{
+        "identifier": "main-events",
+        "windows": ["main"],
+        "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+      }],
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    }
+  },
+  "bundle": { "active": false, "icon": ["assets/icon.png"] }
+}

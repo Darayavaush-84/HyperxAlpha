@@ -1,0 +1,2 @@
+# HyperX Cloud Alpha Wireless. Active local session, receiver HID only.
+SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ATTRS{idVendor}=="03f0", ATTRS{idProduct}=="098d", TAG+="uaccess"

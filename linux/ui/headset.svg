@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 418">
+ <title>Cloud Alpha Wireless</title>
+ <defs>
+  <linearGradient id="frame" x1="0" x2=".95" y1=".15" y2=".6">
+   <stop stop-color="#ff6967"/><stop offset=".14" stop-color="#eb2439"/><stop offset=".32" stop-color="#981020"/><stop offset=".6" stop-color="#fc3446"/><stop offset=".85" stop-color="#ee172f"/><stop offset="1" stop-color="#7c0818"/>
+  </linearGradient>
+  <linearGradient id="band" x2="1" y2=".3">
+   <stop stop-color="#667384"/><stop offset=".14" stop-color="#252c38"/><stop offset=".43" stop-color="#161921"/><stop offset=".79" stop-color="#0b0c12"/><stop offset=".97" stop-color="#434852"/><stop offset="1" stop-color="#101117"/>
+  </linearGradient>
+  <linearGradient id="bandTop" x2=".7" y2=".95">
+   <stop stop-color="#080c12"/><stop offset=".3" stop-color="#434c59"/><stop offset=".5" stop-color="#2b3038"/><stop offset=".85" stop-color="#16181c"/><stop offset="1" stop-color="#07080d"/>
+  </linearGradient>
+  <linearGradient id="slider" x2="0.35" y2="1">
+   <stop stop-color="#778291"/><stop offset=".08" stop-color="#3b434f"/><stop offset=".47" stop-color="#23262d"/><stop offset=".9" stop-color="#0b0b10"/><stop offset="1" stop-color="#02030a"/>
+  </linearGradient>
+  <radialGradient id="fabric" cx=".49" cy=".54" r=".59">
+   <stop stop-color="#06080e"/><stop offset=".56" stop-color="#121622"/><stop offset=".7" stop-color="#06080b"/><stop offset=".85" stop-color="#323945"/><stop offset=".94" stop-color="#12151d"/><stop offset="1" stop-color="#4f5665"/>
+  </radialGradient>
+  <linearGradient id="leather" x1=".1" y1="0" x2=".8" y2=".91">
+   <stop stop-color="#0b0f17"/><stop offset=".18" stop-color="#474d58"/><stop offset=".32" stop-color="#232833"/><stop offset=".51" stop-color="#090a0f"/><stop offset=".73" stop-color="#181a20"/><stop offset=".94" stop-color="#040507"/><stop offset="1" stop-color="#414a55"/>
+  </linearGradient>
+  <radialGradient id="cup" cx=".23" cy=".2" r=".81">
+   <stop stop-color="#42464e"/><stop offset=".25" stop-color="#2c303a"/><stop offset=".71" stop-color="#171a20"/><stop offset=".95" stop-color="#0e1118"/><stop offset="1" stop-color="#07090e"/>
+  </radialGradient>
+  <linearGradient id="bevel" x2=".98" y2=".35">
+   <stop stop-color="#111620"/><stop offset=".17" stop-color="#5a626f"/><stop offset=".37" stop-color="#08090d"/><stop offset=".76" stop-color="#11141a"/><stop offset=".95" stop-color="#555d66"/><stop offset="1" stop-color="#14171d"/>
+  </linearGradient>
+  <radialGradient id="bolt" cx=".18" cy=".18" r=".88">
+   <stop stop-color="#9ca2ad"/><stop offset=".3" stop-color="#414651"/><stop offset="1" stop-color="#080b12"/>
+  </radialGradient>
+  <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(22)">
+   <circle cx="1" cy="1" r=".8" fill="#030508"/><circle cx="2" cy="2" r=".5" fill="#eee" opacity=".22"/>
+  </pattern>
+  <pattern id="grain" width="6" height="7" patternUnits="userSpaceOnUse">
+   <path d="M1 4l1-2m2 3 2-1.6" stroke="#fff" stroke-opacity=".055"/><path d="M0 5l.5 2M4 0l1 2" stroke="#0a0a12" stroke-opacity=".25"/>
+  </pattern>
+  <g id="screw">
+   <circle r="9" fill="#05060a"/><circle r="7.5" fill="url(#bolt)"/>
+   <path d="m-2-2 4 4m0-4-4 4" stroke="#10131c" stroke-width="2.4"/>
+  </g>
+ </defs>
+ <!-- Padded band and its two lines of red stitching -->
+ <path d="M143 223C134 106 233 16 324 17c69 1 97 55 95 120l-27 19c-6-69-27-93-69-94-60-1-124 54-142 155Z" fill="url(#band)" stroke="#0b0f19" stroke-width="3"/>
+ <path d="M154 200C166 86 269 17 337 37c54 15 68 56 70 111l-15 8c-5-54-23-88-67-88-71 0-132 70-144 149Z" fill="url(#fabric)"/>
+ <path d="M141 201C147 100 243 5 325 14c64 6 96 53 99 108l-40-14C378 41 344 9 284 24 212 43 159 139 158 204Z" fill="url(#bandTop)" stroke="#646f7f" stroke-width="1.4"/>
+ <path d="M146 193C150 105 232 13 311 15c68 1 103 45 110 105M155 194C167 98 246 14 316 21c47 5 62 47 67 91" fill="none" stroke="#ee273a" stroke-dasharray="3.5 2.2" stroke-width="2"/>
+ <path d="M314 17c52 3 74 43 78 90l25 9c-9-67-49-101-103-99Z" fill="url(#grain)"/>
+ <path d="m137 188 52 14-7 41-48-15Z" fill="url(#slider)" stroke="#0c1016" stroke-width="3"/>
+ <path d="m141 190 44 12" stroke="#828899"/>
+ <use href="#screw" transform="translate(145 212) scale(.57)"/><use href="#screw" transform="translate(174 221) scale(.57)"/>
+ <!-- Far cup -->
+ <g transform="translate(196 293) rotate(-17)">
+  <ellipse cx="-21" cy="-2" rx="56" ry="89" fill="#090a11"/>
+  <ellipse cx="-11" cy="1" rx="61" ry="98" fill="url(#bevel)"/>
+  <path d="M-70 3 Q-77-68-22-81L-15-104 M-21-83Q2-86 18-61" stroke="#620312" fill="none" stroke-width="11"/>
+  <path d="M-70 1 Q-77-68-22-81L-15-104 M-21-83Q2-86 18-61" stroke="url(#frame)" fill="none" stroke-width="7"/>
+  <path d="m-67-29 16 13m0-55 15 12" stroke="#e62038" stroke-width="4"/>
+  <use href="#screw" transform="translate(-69 4)"/>
+  <ellipse cx="9" cy="6" rx="67" ry="99" fill="url(#leather)" stroke="#090a0c" stroke-width="4"/>
+  <ellipse cx="10" cy="6" rx="61" ry="97" fill="none" stroke="#626974" stroke-dasharray="1 9 3 8" stroke-opacity=".25" stroke-width="8"/>
+  <ellipse cx="24" cy="5" rx="62" ry="98" fill="url(#fabric)" stroke="#111416" stroke-width="2"/>
+  <ellipse cx="30" cy="5" rx="35" ry="65" fill="#0b0e13"/>
+  <ellipse cx="30" cy="5" rx="35" ry="65" fill="url(#dots)" opacity=".8"/>
+ </g>
+ <!-- Near cushion, folding yoke and hinge hardware -->
+ <g transform="translate(345 273) rotate(25)">
+  <ellipse cx="-53" cy="9" rx="77" ry="116" fill="url(#leather)" stroke="#090b0e" stroke-width="4"/>
+  <ellipse cx="-43" cy="8" rx="82" ry="118" fill="none" stroke="#767e87" stroke-opacity=".2" stroke-width="9" stroke-dasharray="1 7 3 10" />
+  <ellipse cx="-34" cy="7" rx="82" ry="117" fill="none" stroke="#0b0d12" stroke-width="3"/>
+  <ellipse cx="-21" cy="6" rx="85" ry="118" fill="url(#bevel)" stroke="#07090d" stroke-width="5"/>
+  <ellipse cx="-6" cy="4" rx="85" ry="115" fill="url(#leather)" stroke="#090b10" stroke-width="3"/>
+  <ellipse rx="79" ry="112" fill="url(#bevel)"/>
+  <ellipse rx="74" ry="108" fill="#06080d"/>
+  <ellipse rx="69.5" ry="102" fill="url(#cup)" stroke="#030508" stroke-width="2"/>
+  <ellipse rx="68" ry="101" fill="url(#dots)" opacity=".3"/>
+  <path d="M-62-44Q-44-99-9-101M57 56Q48 76 31 91" fill="none" stroke="#949eac" stroke-opacity=".5" stroke-width="1.6"/>
+  <path d="M-102 5C-109-72-60-126-15-126L-12-145H9L7-127C61-117 94-44 83 0" fill="none" stroke="#1b070e" stroke-width="13"/>
+  <path d="M-103 6C-111-77-61-128-12-128H-2L-3-148H11L9-127C55-120 94-48 83-1" fill="none" stroke="url(#frame)" stroke-width="9"/>
+  <path d="M-101 3C-88-77-52-108-9-108C35-108 70-67 82-2M-84-70l7 16m22-51 9 10m35-31 2 17m40-6-4 18m37 16-9 12" fill="none" stroke="url(#frame)" stroke-width="5"/>
+  <path d="M-108-13C-104-77-56-132-12-132M12-131C57-124 84-68 88-26" fill="none" stroke="#ff7076" stroke-width="1.7"/>
+  <g transform="translate(-98 4)">
+   <rect x="-13" y="-13" width="27" height="26" rx="7" fill="url(#slider)" stroke="#05080e" stroke-width="2"/>
+   <use href="#screw" transform="translate(-2)"/>
+  </g>
+  <use href="#screw" transform="translate(81 -1) scale(.82)"/>
+  <g transform="translate(0 -144)">
+   <rect x="-29" y="-52" width="58" height="56" rx="7" fill="url(#slider)" stroke="#06070a" stroke-width="2.5"/>
+   <path d="M-25-49H23L14-42H-16L-19-1H-24Z" fill="#808b9b" opacity=".34"/>
+   <path d="M-16-5H22" stroke="#030504" stroke-width="4"/>
+  </g>
+  <!-- Stylised red mark inset on the grille -->
+  <g fill="#e22539" transform="translate(3 5) rotate(-6)">
+   <path d="m-20-19 5-1-3 10 13-1 3-10 5-1-8 22-5 1 4-10-13 2-3 9-5 1Z"/>
+   <path d="M-9-17Q22-12 33 25Q20-1-9-17ZM-39 14Q16 10 38-25C29-1 8 18-39 14Z"/>
+  </g>
+ </g>
+ <!-- Flexible boom and textured microphone -->
+ <path d="M266 364C214 391 108 351 62 306" fill="none" stroke="#04070b" stroke-width="13" stroke-linecap="round"/>
+ <path d="M266 362C214 389 108 349 62 304" fill="none" stroke="#394051" stroke-width="6"/>
+ <path d="M265 363C214 390 108 350 62 305" fill="none" stroke="#12151a" stroke-width="8" stroke-dasharray="2 2"/>
+ <g transform="translate(54 297) rotate(38)">
+  <rect x="11" y="-8" width="18" height="16" rx="4" fill="url(#slider)"/>
+  <rect x="-25" y="-18" width="44" height="36" rx="16" fill="url(#leather)" stroke="#07090b" stroke-width="2.5"/>
+  <rect x="-24" y="-17" width="40" height="34" rx="16" fill="url(#dots)" opacity=".72"/>
+  <ellipse cx="-12" rx="6" ry="10" fill="#080a0f" stroke="#404a58" stroke-width="1.8"/>
+ </g>
+</svg>
