@@ -1,6 +1,6 @@
-# HyperX Alpha 0.3.0
+# HyperX Alpha 0.3.1
 
-Pannello indipendente in Rust e Tauri per le **HyperX Cloud Alpha Wireless di prima generazione** con dongle USB HP `03f0:098d`. Usa il driver audio USB di Linux e gestisce i comandi proprietari tramite HID. La 0.3.0 aggiunge il cambio di lingua senza riavvio.
+Pannello indipendente in Rust e Tauri per le **HyperX Cloud Alpha Wireless di prima generazione** con dongle USB HP `03f0:098d`. Usa il driver audio USB di Linux e gestisce i comandi proprietari tramite HID.
 
 ## Avvio
 
@@ -23,7 +23,9 @@ Dopo l’installazione puoi aprire **HyperX Alpha** dal menu o usare uno dei com
 | `hyperx-alpha --json` | Lettura HID singola in JSON |
 | `hyperx-alpha --watch` | Monitor HID in JSON fino a Ctrl+C |
 
-Usa un solo lettore del dongle alla volta. Un secondo avvio della stessa modalità grafica riapre il pannello. Se compare «Ricevitore occupato», chiudi l’altro lettore anche nella tray. Non avviare l’app con sudo. La demo può convivere con l’app reale.
+Puoi aprire il pannello durante una chiamata Discord o una partita, anche quando Wine tiene aperto il ricevitore. Un secondo avvio della stessa modalità grafica riapre il pannello. La demo può convivere con l’app reale.
+
+Se compare «Ricevitore occupato», controlla se un’altra istanza, anche nella tray o nel terminale, ha bloccato il ricevitore. L’app riprova automaticamente. Usa un solo programma alla volta per inviare comandi alle cuffie perché alcuni programmi, come la vecchia versione Python, ignorano il blocco. Non avviare l’app con sudo.
 
 ## Lingua
 
@@ -81,14 +83,14 @@ Gli effetti usano PipeWire con filter-chain, WirePlumber 0.5 o successivo, libmy
 
 ```sh
 ./packaging/package.sh
-cd dist/0.3.0-1
+cd dist/0.3.1-1
 sha256sum -c SHA256SUMS
 ```
 
 Prima dell’aggiornamento chiudi la versione in esecuzione anche nella tray. Dalla cartella del pacchetto verificato puoi installare con il comando seguente.
 
 ```sh
-sudo pacman -U ./hyperx-alpha-0.3.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./hyperx-alpha-0.3.1-1-x86_64.pkg.tar.zst
 ```
 
 Se il ricevitore era già inserito e compare «Accesso negato», ricollegalo al termine di eventuali chiamate. Per disinstallare il pacchetto usa `sudo pacman -R hyperx-alpha`.

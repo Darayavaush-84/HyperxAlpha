@@ -17,7 +17,6 @@ use std::{
         io::{AsFd, BorrowedFd},
     },
     path::{Path, PathBuf},
-    process::{Command, Stdio},
     thread,
     time::{Duration, Instant},
 };
@@ -160,26 +159,22 @@ pub(crate) fn map_error(err: io::Error) -> Status {
     }
 }
 
+fn open_locked(path: &Path) -> Result<File, Status> {
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .custom_flags((OFlags::NOFOLLOW | OFlags::NONBLOCK).bits() as i32)
+        .open(path)
+        .map_err(map_error)?;
+    // Wine can keep hidraw open throughout a game. Only a competing lock
+    // prevents another HyperX Alpha session from owning the command channel.
+    file.try_lock().map_err(|e| map_error(e.into()))?;
+    Ok(file)
+}
+
 impl Device {
     pub fn open(identity: Identity) -> Result<Self, Status> {
-        // The Python version does not acquire flock. Leave its open device alone.
-        if Command::new("/usr/bin/fuser")
-            .arg("-s")
-            .arg(&identity.path)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|s| s.success())
-        {
-            return Err(Status::Busy);
-        }
-        let file = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .custom_flags((OFlags::NOFOLLOW | OFlags::NONBLOCK).bits() as i32)
-            .open(&identity.path)
-            .map_err(map_error)?;
+        let file = open_locked(&identity.path)?;
         let metadata = file.metadata().map_err(map_error)?;
         let dev = metadata.rdev();
         if !metadata.file_type().is_char_device()
@@ -188,7 +183,6 @@ impl Device {
         {
             return Err(Status::Unsupported);
         }
-        file.try_lock().map_err(|e| map_error(e.into()))?;
         Ok(Self {
             identity,
             file,
@@ -272,6 +266,18 @@ pub fn scan() -> Snapshot {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_open_handle_allows_control_but_a_second_controller_must_wait() {
+        let path = std::env::temp_dir().join(format!("hyperx-lock-{}", std::process::id()));
+        let _other = File::create_new(&path).unwrap();
+        let controller = open_locked(&path).unwrap();
+        assert_eq!(open_locked(&path).unwrap_err(), Status::Busy);
+        drop(controller);
+        let _next = open_locked(&path).unwrap();
+        fs::remove_file(path).unwrap();
+    }
+
     #[test]
     fn usb_versions_are_not_decimal_conversions() {
         assert_eq!(revision("3107").as_deref(), Some("3.1.0.7"));

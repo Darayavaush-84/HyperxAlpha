@@ -119,8 +119,9 @@ function render() {
     t('usb_connected') :
     t('usb_connect');
   const time = s.last_sync ? new Date(s.last_sync * 1000).toLocaleTimeString(i18n.code()) : '';
+  const unsynced = active || s.status === 'searching' ? 'waiting_data' : 'status_' + s.status;
   $('sync').textContent = pending === 'refresh' ? t('refreshing') : pending ? t('verifying') :
-    demo ? t('simulation') : time ? t('last_read',{time}) : t('waiting_data');
+    demo ? t('simulation') : time ? t('last_read',{time}) : t(unsynced);
   window.renderStudio?.();
 }
 

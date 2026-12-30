@@ -40,10 +40,10 @@ The prebuilt package supports the [first-generation Cloud Alpha Wireless](#suppo
 
 ### 1. Download both files
 
-Save both files from [release 0.3.0](https://github.com/Darayavaush-84/HyperxAlpha/releases/tag/0.3.0) in one empty folder. Keep their original names.
+Save both files from [release 0.3.1](https://github.com/Darayavaush-84/HyperxAlpha/releases/tag/0.3.1) in one empty folder. Keep their original names.
 
-- [**hyperx-alpha-0.3.0-1-x86_64.pkg.tar.zst**](https://github.com/Darayavaush-84/HyperxAlpha/releases/download/0.3.0/hyperx-alpha-0.3.0-1-x86_64.pkg.tar.zst) · Application package. Leave it compressed.
-- [**SHA256SUMS**](https://github.com/Darayavaush-84/HyperxAlpha/releases/download/0.3.0/SHA256SUMS) · Checksums for this release.
+- [**hyperx-alpha-0.3.1-1-x86_64.pkg.tar.zst**](https://github.com/Darayavaush-84/HyperxAlpha/releases/download/0.3.1/hyperx-alpha-0.3.1-1-x86_64.pkg.tar.zst) · Application package. Leave it compressed.
+- [**SHA256SUMS**](https://github.com/Darayavaush-84/HyperxAlpha/releases/download/0.3.1/SHA256SUMS) · Checksums for this release.
 
 ### 2. Verify and install
 
@@ -51,7 +51,7 @@ Open a terminal in that folder and run both lines together.
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS &&
-  sudo pacman -U ./hyperx-alpha-0.3.0-1-x86_64.pkg.tar.zst
+  sudo pacman -U ./hyperx-alpha-0.3.1-1-x86_64.pkg.tar.zst
 ```
 
 Confirm the installation when the package check reports `OK`. The package includes a desktop launcher and a USB permission rule for the receiver.
@@ -106,7 +106,7 @@ The app follows your desktop language. Switch the window and tray menu instantly
 | Receiver not found | Check the [receiver ID](#supported-devices) and try another USB port. |
 | Headset disconnected | The receiver is ready. Turn on the headset. |
 | Access denied | After any active calls, unplug the receiver and plug it back in to apply the USB permission rule. |
-| Receiver in use | Close other headset control tools, including any running in the tray or a terminal. |
+| Receiver in use | Check for another headset controller in the tray or a terminal. If this happens during a Wine game on 0.3.0 or earlier, [update HyperX Alpha](#update-or-uninstall). |
 | No audible effect | Check the HyperX output. Enable **Equalizer** and select **Gaming**, or try **7.1** with **Ambience** above 0%. |
 | No battery estimate yet | The estimate needs five hours of observed use and a drop of at least five percentage points. |
 
@@ -120,7 +120,7 @@ Install `base-devel` and the runtime, build and test dependencies in the [PKGBUI
 ```sh
 cd linux
 ./packaging/package.sh
-cd dist/0.3.0-1
+cd dist/0.3.1-1
 ```
 
 The script builds and tests the package. Continue with [step 2](#2-verify-and-install) from the output directory.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- Fix a false “Receiver in use” warning that disabled headset controls in games running under Wine, including during Discord calls.
+- Show the receiver status in the footer when the app cannot read headset data.
+- Remove the `psmisc` dependency from the Arch Linux package.
+
 ## 0.3.0
 
 - Add English, Italian, German, French, Spanish, Polish, Swedish and Norwegian Bokmål.

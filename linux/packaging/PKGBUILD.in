@@ -5,7 +5,7 @@ pkgdesc='HyperX Cloud Alpha Wireless controls, equalizer and spatial audio for L
 arch=(x86_64)
 license=('LicenseRef-HyperX-Alpha-Local' 'OFL-1.1')
 depends=(glibc libgcc gtk3 gdk-pixbuf2 cairo glib2 dbus webkit2gtk-4.1 libsoup3
-         libayatana-appindicator psmisc systemd pipewire pipewire-audio pipewire-pulse
+         libayatana-appindicator systemd pipewire pipewire-audio pipewire-pulse
          "wireplumber>=0.5" libpulse libnotify libmysofa swh-plugins util-linux coreutils)
 makedepends=(rust cargo pkgconf nodejs)
 checkdepends=(desktop-file-utils)

@@ -25,7 +25,7 @@ async function run(browser) {
   });
   await page.addInitScript((catalogs) => {
     const data = {
-      mode:'live', revision:1, completed:0, version:'0.3.0', error:null,
+      mode:'live', revision:1, completed:0, version:'0.3.1', error:null,
       mixer:{input:{serial:'2',percent:90,muted:false},output:{serial:'1',percent:70,muted:false}},
       state:{status:'connected', generation:2, last_sync:1789384421, receiver_firmware:'4.1.0.7',
         cable:{product:'03f0:0b8d', revision:'3.1.0.7'},
@@ -335,14 +335,22 @@ async function run(browser) {
   const states=['no_dongle','disconnected','busy','denied','unsupported','multiple','timeout','io_error'];
   for(const status of states) {
     await page.evaluate(status => {
-      Object.assign(window.testState.state,{headset:{},status});
+      Object.assign(window.testState.state,{headset:{},status,last_sync:null});
       window.testState.mode='live';window.publishTest();
     },status);
     assert.equal(await page.locator('#energy').isHidden(),true);
+    assert.equal(await text('sync'),catalogs.it.messages['status_'+status]);
     for(const selector of ['#sidetone','#voice','#level','#timer input:first-of-type']) assert.equal(await page.locator(selector).first().isDisabled(),true,selector);
     assert.equal(await page.locator('#timer').evaluate(x=>x.disabled),true);
     if(status==='no_dongle') await sample('absent');
   }
+  await page.evaluate(() => {
+    Object.assign(window.testState.state,{status:'connected',last_sync:1789384421,headset:{battery:75,voice:true}});
+    window.publishTest();
+  });
+  assert.match(await text('sync'),/^Lettura delle /);
+  assert.equal(await text('percent'),'75%');
+  assert.equal(await page.locator('#voice').isDisabled(),false);
   assert.deepEqual(await updates(),expected);
   assert.deepEqual(errors,[]);
   console.log(views.length+' sizes, themes, dialogs, commands, mute and '+states.length+' unavailable states OK');
