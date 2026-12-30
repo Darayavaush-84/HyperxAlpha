@@ -1,5 +1,5 @@
 //! Compact local discharge statistics. Never infer charge from the raw voltage.
-use crate::{Snapshot, Status};
+use crate::{Snapshot, Status, i18n::Language};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -27,12 +27,12 @@ pub enum Notice {
     Full,
 }
 impl Notice {
-    pub fn body(self) -> String {
+    pub fn body(self, language: Language) -> String {
         match self {
-            Self::Low(n) => {
-                format!("Batteria al {n}%. Collega le cuffie al cavo USB-C per ricaricarle.")
-            }
-            Self::Full => "Batteria delle cuffie al 100%.".into(),
+            Self::Low(n) => language
+                .text("notify_low")
+                .replace("{level}", &n.to_string()),
+            Self::Full => language.text("notify_full").to_owned(),
         }
     }
 }

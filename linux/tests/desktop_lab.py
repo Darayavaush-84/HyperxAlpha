@@ -191,7 +191,14 @@ def run():
                         timeout=20,
                     )
                     sent = (private / "delivered").read_text().splitlines()
-                    assert len(sent) == 1 and "9%" in sent[0], sent
+                    messages = json.loads(
+                        (
+                            Path(__file__).resolve().parents[1] / "locales/de.json"
+                        ).read_text()
+                    )["messages"]
+                    assert sent == [messages["notify_low"].replace("{level}", "9")], (
+                        sent
+                    )
                     lab.wait_for(lambda: not lab.filters())
                     assert other() == original and lab.default_sink() == lab.TARGET
                     print(

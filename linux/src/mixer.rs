@@ -45,18 +45,18 @@ impl Mix {
 
     fn validate(self, endpoint: &Endpoint, state: &Snapshot) -> Result<(), &'static str> {
         if matches!(self, Self::Output(101..) | Self::Input(101..)) {
-            return Err("Volume fuori intervallo.");
+            return Err("err_volume");
         }
         if self.mic() {
             if state.headset.boom != Some(true) || state.headset.muted.is_none() {
-                return Err("Controlla l’asta e il mute del microfono.");
+                return Err("err_mic_status");
             }
             // USB microphone volume may replay the USB mute bit on the radio.
             if !matches!(self, Self::SystemMute(true)) && state.headset.muted != Some(false) {
-                return Err("Prima riattiva il microfono sulla cuffia.");
+                return Err("err_unmute_first");
             }
             if matches!(self, Self::Input(_)) && endpoint.muted {
-                return Err("Il microfono è silenziato in Linux.");
+                return Err("err_linux_mute");
             }
         }
         Ok(())
@@ -179,7 +179,7 @@ impl Mixer {
         state: &Snapshot,
     ) -> Result<(), &'static str> {
         if state.status != Status::Connected || state.generation != generation {
-            return Err("Collegamento cambiato. Ricontrolla le cuffie.");
+            return Err("err_link_changed");
         }
         let ep = if change.mic() {
             &self.input
@@ -189,7 +189,7 @@ impl Mixer {
         let ep = ep
             .as_ref()
             .filter(|e| e.serial == serial)
-            .ok_or("Dispositivo audio cambiato. Aggiorna il pannello.")?;
+            .ok_or("err_device_changed")?;
         change.validate(ep, state)
     }
     // Refresh Linux first. The caller must then drain radio events and recheck
@@ -203,7 +203,7 @@ impl Mixer {
         let previous = slot.clone();
         *slot = read(change.mic());
         if slot.is_none() || *slot != previous {
-            return Err("Il mixer è cambiato. Verifica i valori prima di riprovare.");
+            return Err("err_mixer");
         }
         Ok(())
     }
@@ -219,7 +219,7 @@ impl Mixer {
         } else {
             &mut self.output
         };
-        let old = slot.as_mut().ok_or("Dispositivo audio non disponibile.")?;
+        let old = slot.as_mut().ok_or("err_audio_device")?;
         if demo {
             match change {
                 Mix::SystemMute(b) => old.muted = b,
@@ -228,7 +228,7 @@ impl Mixer {
             return Ok(());
         }
         let previous = slot.clone();
-        let ep = slot.as_ref().ok_or("Dispositivo audio non disponibile.")?;
+        let ep = slot.as_ref().ok_or("err_audio_device")?;
         change.validate(ep, state)?;
         let args = change.command(ep);
         let sent = pactl(&args.iter().map(String::as_str).collect::<Vec<_>>()).is_some();
@@ -246,7 +246,7 @@ impl Mixer {
                     }
             });
         if !sent || !confirmed {
-            return Err("Modifica non confermata da Linux. Controlla il mixer.");
+            return Err("err_linux_change");
         }
         Ok(())
     }

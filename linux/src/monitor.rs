@@ -125,14 +125,10 @@ impl Monitor {
     fn send(&self, action: Action) -> Result<(), &'static str> {
         let mut guard = self.latest.lock().unwrap();
         if guard.busy {
-            return Err("Operazione già in corso.");
+            return Err("err_busy");
         }
-        self.actions
-            .try_send(action)
-            .map_err(|_| "Operazione già in corso.")?;
-        (&self.wake)
-            .write_all(&[1])
-            .map_err(|_| "Lettore non disponibile.")?;
+        self.actions.try_send(action).map_err(|_| "err_busy")?;
+        (&self.wake).write_all(&[1]).map_err(|_| "err_reader")?;
         guard.busy = true;
         Ok(())
     }
@@ -144,7 +140,7 @@ impl Monitor {
     pub fn mix(&self, setting: Mix, serial: String, generation: u64) -> Result<(), &'static str> {
         let latest = self.current();
         if latest.mode == Mode::ReadOnly {
-            return Err("Modalità di sola lettura.");
+            return Err("err_read_only");
         }
         latest
             .mixer
@@ -155,7 +151,7 @@ impl Monitor {
     pub fn change(&self, setting: Change, generation: u64) -> Result<(), &'static str> {
         let latest = self.current();
         if latest.mode == Mode::ReadOnly {
-            return Err("Modalità di sola lettura.");
+            return Err("err_read_only");
         }
         latest.state.validate(setting, generation)?;
         self.send(Action::Apply(setting, generation))
@@ -277,21 +273,21 @@ impl Worker {
     fn apply(&mut self, setting: Change, generation: u64) {
         let state = &mut self.update.state;
         self.update.error = match self.update.mode {
-            Mode::ReadOnly => Some("Modalità di sola lettura."),
+            Mode::ReadOnly => Some("err_read_only"),
             Mode::Demo => state
                 .validate(setting, generation)
                 .map(|_| state.headset.set(setting))
                 .err(),
             Mode::Live => {
                 let Some(device) = self.device.as_mut() else {
-                    self.update.error = Some("Ricevitore non disponibile.");
+                    self.update.error = Some("err_receiver");
                     return;
                 };
                 match (Session { device, state }).change(setting, generation) {
                     Ok(result) => result.err(),
                     Err(e) => {
                         self.lost(e);
-                        Some("Comunicazione interrotta. Verifica lo stato delle cuffie.")
+                        Some("err_interrupted")
                     }
                 }
             }
@@ -306,7 +302,7 @@ impl Worker {
     ) -> io::Result<Result<(), &'static str>> {
         let demo = self.update.mode == Mode::Demo;
         if self.update.mode == Mode::ReadOnly {
-            return Ok(Err("Modalità di sola lettura."));
+            return Ok(Err("err_read_only"));
         }
         if !demo && let Err(e) = self.update.mixer.prepare(change) {
             return Ok(Err(e));
@@ -319,7 +315,7 @@ impl Worker {
                 None => false,
             }
         {
-            return Ok(Err("Collegamento non confermato."));
+            return Ok(Err("err_link"));
         }
         let state = &self.update.state;
         if let Err(e) = self
@@ -340,7 +336,7 @@ impl Worker {
             if !session.check_mixer(true, generation)?
                 || (matches!(change, Mix::Input(_)) && session.state.headset.muted != Some(false))
             {
-                return Ok(Err("Verifica il microfono sulla cuffia."));
+                return Ok(Err("err_check_mic"));
             }
         }
         Ok(result)
@@ -440,15 +436,15 @@ impl Worker {
                 match action {
                     Action::Refresh => self.later(0),
                     Action::Apply(setting, generation) => self.apply(setting, generation),
-                    Action::Mix(change, serial, generation) => match self
-                        .mix(change, serial, generation)
-                    {
-                        Ok(result) => self.update.error = result.err(),
-                        Err(e) => {
-                            self.lost(e);
-                            self.update.error = Some("Controlla il collegamento al ricevitore.");
+                    Action::Mix(change, serial, generation) => {
+                        match self.mix(change, serial, generation) {
+                            Ok(result) => self.update.error = result.err(),
+                            Err(e) => {
+                                self.lost(e);
+                                self.update.error = Some("err_check_link");
+                            }
                         }
-                    },
+                    }
                 }
             }
             let refresh = Instant::now() >= self.next;

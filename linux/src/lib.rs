@@ -5,6 +5,7 @@ pub mod audio_engine;
 pub mod battery;
 mod device;
 pub mod dsp;
+pub mod i18n;
 mod mixer;
 mod monitor;
 mod protocol;

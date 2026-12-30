@@ -5,18 +5,6 @@ const buttons = ['voice', 'sidetone'];
 const timerChoices = [...document.querySelectorAll('input[name=minutes]')];
 const themes = [...document.querySelectorAll('input[name=theme]')];
 const scheme = matchMedia('(prefers-color-scheme: light)');
-const connection = {
-  searching: ['Ricerca in corso', 'Attendo una risposta dal ricevitore USB.'],
-  no_dongle: ['Ricevitore assente', 'Inserisci il dongle USB per usare i controlli wireless.'],
-  disconnected: ['Cuffie scollegate', 'Il ricevitore è pronto. Accendi le cuffie per collegarle.'],
-  connected: ['Collegate', 'Lettura della batteria in corso.'],
-  denied: ['Accesso negato', 'Controlla i permessi del ricevitore. Dopo aver installato la regola USB, ricollega il dongle.'],
-  busy: ['Ricevitore occupato', 'Chiudi l’altra applicazione che gestisce le cuffie. Riproverò a breve.'],
-  multiple: ['Più ricevitori', 'Lascia collegato un solo ricevitore Cloud Alpha Wireless.'],
-  unsupported: ['Interfaccia sconosciuta', 'Questo ricevitore usa un formato diverso da quello supportato.'],
-  timeout: ['Nessuna risposta', 'Controlla il ricevitore. Riproverò a breve.'],
-  io_error: ['Collegamento interrotto', 'Controlla la porta USB. Riproverò a breve.']
-};
 let model = null;
 let pending = null;
 let dragging = false;
@@ -45,31 +33,30 @@ readTheme();
 scheme.addEventListener('change', readTheme);
 for (const radio of themes) radio.addEventListener('change', () => {
   setTheme(radio.value);
-  try { localStorage.setItem('theme', radio.value); } catch { inform('Tema applicato solo a questa finestra.'); }
+  try { localStorage.setItem('theme', radio.value); } catch { inform(t('err_theme')); }
 });
 
 function showLevel(n) {
-  $('number').textContent = n == null ? 'N.d.' : String(n).replace('-', '−');
+  $('number').textContent = n == null ? t('na') : String(n).replace('-', '−');
 }
 
 function battery(s) {
   const h = s.headset;
   const connected = s.status === 'connected';
-  const [label, hint] = connection[s.status] || connection.io_error;
-  $('link').textContent = label;
+  $('link').textContent = t('status_' + s.status);
   $('link').dataset.state = connected ? 'active' : (s.status === 'searching' ? '' : 'warning');
   const present = connected && h.battery != null;
   $('energy').hidden = !present;
   $('hint').hidden = present;
-  $('hint').textContent = connected && !present ? 'Livello di batteria non disponibile.' : hint;
+  $('hint').textContent = connected ? t('battery_unknown') : t('hint_' + s.status);
   if (!present) return;
   $('energy').dataset.low = String(h.battery <= 20);
   $('energy').dataset.charging = String(h.charging === true);
   $('fill').setAttribute('width', String(23 * h.battery / 100));
   $('progress').value = h.battery;
-  $('percent').textContent = h.battery + '%';
+  $('percent').textContent = i18n.percent(h.battery);
   $('power').toggleAttribute('hidden', h.charging !== true);
-  $('charge').textContent = h.charging == null ? 'Carica da verificare' : h.charging ? 'In carica' : s.cable ? 'Cavo collegato' : 'A batteria';
+  $('charge').textContent = h.charging == null ? t('charge_unknown') : h.charging ? t('charging') : s.cable ? t('cable_connected') : t('on_battery');
 }
 
 function render() {
@@ -81,23 +68,20 @@ function render() {
   const active = s.status === 'connected';
   const editable = active && !readonly && !pending;
   $('mode').hidden = mode === 'live';
-  $('mode').textContent = demo ? 'Demo' : readonly ? 'Sola lettura' : '';
+  $('mode').textContent = demo ? t('demo') : readonly ? t('read_only') : '';
   $('tray').hidden = demo;
   $('refresh').disabled = !!pending;
-  $('mode-info').textContent = demo
-    ? 'Prova i comandi su dati simulati. La demo non accede alle cuffie.'
-    : readonly ? 'Puoi osservare lo stato delle cuffie. I controlli sono in sola lettura.'
-    : 'I profili e gli effetti scelti si riattivano quando colleghi le cuffie. Il volume e il mute non vengono memorizzati dall’app.';
+  $('mode-info').textContent = t(demo ? 'mode_demo' : readonly ? 'mode_read_only' : 'mode_live');
   for (const el of document.querySelectorAll('.version')) el.textContent = 'HyperX Alpha ' + version;
   battery(s);
   const linuxMute = model.mixer?.input?.muted;
-  $('microphone').textContent = !active ? 'Non disponibile' : h.boom === false ? 'Asta rimossa'
-    : h.muted === true ? 'Silenziato' : linuxMute ? 'Mute in Linux' : h.boom && h.muted === false ? 'Attivo' : 'Non disponibile';
+  $('microphone').textContent = !active ? t('unavailable') : h.boom === false ? t('mic_removed')
+    : h.muted === true ? t('mic_muted') : linuxMute ? t('mic_linux_muted') : h.boom && h.muted === false ? t('mic_active') : t('unavailable');
   $('microphone').dataset.state = !active ? '' : h.boom === false || h.muted || linuxMute ? 'warning' :
     h.boom && h.muted === false ? 'active' : '';
   $('mic-toggle').disabled = !editable || !h.boom || h.muted == null;
-  $('mic-toggle').textContent = h.muted ? (linuxMute ? 'Riattiva cuffia' : 'Riattiva') : linuxMute ? 'Riattiva Linux' : 'Silenzia';
-  $('mic-toggle').title = !h.muted && linuxMute ? 'Riattiva in Linux' : 'Controlla il mute della cuffia';
+  $('mic-toggle').textContent = h.muted ? (linuxMute ? t('unmute_headset') : t('unmute')) : linuxMute ? t('unmute_linux') : t('mute');
+  $('mic-toggle').title = !h.muted && linuxMute ? t('unmute_linux') : t('mute_tip');
   $('system-mute').setAttribute('aria-checked', String(linuxMute === true));
   $('system-mute').classList.toggle('unknown', linuxMute == null);
   $('system-mute').disabled = !editable || !h.boom || h.muted == null || linuxMute == null || (linuxMute && h.muted);
@@ -108,7 +92,7 @@ function render() {
     if (!slider.dataset.moving || slider.disabled) {
       delete slider.dataset.moving;
       slider.value = Math.min(100,ep?.percent ?? 0);
-      $(key+'-percent').textContent = ep ? (ep.muted ? 'Mute · ' : '') + ep.percent + '%' : 'N.d.';
+      $(key+'-percent').textContent = ep ? (ep.muted ? t('muted_level', {level:i18n.percent(ep.percent)}) : i18n.percent(ep.percent)) : t('na');
     }
   }
   for (const key of buttons) {
@@ -124,19 +108,19 @@ function render() {
   }
   $('timer').disabled = !editable || h.timer == null;
   for (const radio of timerChoices) radio.checked = h.timer === Number(radio.value);
-  $('receiver').textContent = demo ? 'Simulato' : ['no_dongle', 'multiple', 'searching'].includes(s.status) ?
-    'Non identificato' : '03f0:098d';
-  $('firmware').textContent = s.receiver_firmware ?? 'Non disponibile';
-  $('cable').textContent = s.cable?.product ?? 'Non rilevata';
-  $('revision').textContent = s.cable?.revision ?? 'Non disponibile';
-  $('boom').textContent = h.boom == null ? 'Non rilevata' : h.boom ? 'Inserita' : 'Rimossa';
-  $('mute').textContent = h.muted == null ? 'Non rilevato' : h.muted ? 'Attivo' : 'Disattivato';
-  $('cable-note').textContent = demo ? 'I dati mostrati sono simulati.' : s.cable ?
-    'La revisione proviene dalla cuffia collegata via USB-C. L’audio passa dal ricevitore wireless.' :
-    'Collega la cuffia con un cavo USB-C dati per leggerne la revisione.';
-  const time = s.last_sync ? new Date(s.last_sync * 1000).toLocaleTimeString('it-IT') : '';
-  $('sync').textContent = pending === 'refresh' ? 'Aggiornamento…' : pending ? 'Verifica modifica…' :
-    demo ? 'Simulazione offline' : time ? 'Lettura delle ' + time : 'In attesa di dati';
+  $('receiver').textContent = demo ? t('simulated') : ['no_dongle', 'multiple', 'searching'].includes(s.status) ?
+    t('unidentified') : '03f0:098d';
+  $('firmware').textContent = s.receiver_firmware ?? t('unavailable');
+  $('cable').textContent = s.cable?.product ?? t('not_detected');
+  $('revision').textContent = s.cable?.revision ?? t('unavailable');
+  $('boom').textContent = h.boom == null ? t('not_detected') : h.boom ? t('inserted') : t('removed');
+  $('mute').textContent = h.muted == null ? t('na') : h.muted ? t('on') : t('off');
+  $('cable-note').textContent = demo ? t('demo_details') : s.cable ?
+    t('usb_connected') :
+    t('usb_connect');
+  const time = s.last_sync ? new Date(s.last_sync * 1000).toLocaleTimeString(i18n.code()) : '';
+  $('sync').textContent = pending === 'refresh' ? t('refreshing') : pending ? t('verifying') :
+    demo ? t('simulation') : time ? t('last_read',{time}) : t('waiting_data');
   window.renderStudio?.();
 }
 
@@ -146,7 +130,7 @@ function accept(update) {
     pending = null;
     clearTimeout(responseTimer);
   }
-  if (update.error && update.revision !== model?.revision) inform(update.error);
+  if (update.error && update.revision !== model?.revision) inform(t(update.error));
   model = update;
   render();
 }
@@ -159,7 +143,7 @@ async function request(command, args) {
   responseTimer = setTimeout(() => {
     pending = null;
     render();
-    inform('Risposta in ritardo. Controlla lo stato prima di riprovare.');
+    inform(t('err_delayed'));
   }, 9000);
   try {
     await window.__TAURI__.core.invoke(command, args);
@@ -167,7 +151,7 @@ async function request(command, args) {
     clearTimeout(responseTimer);
     pending = null;
     render();
-    inform(String(error));
+    inform(t(String(error)));
   }
 }
 
@@ -189,7 +173,7 @@ for (const key of ['input', 'output']) {
   slider.addEventListener('input', () => {
     target ??= identify();
     slider.dataset.moving = '1';
-    $(key+'-percent').textContent = slider.value+'%';
+    $(key+'-percent').textContent = i18n.percent(slider.value);
   });
   slider.addEventListener('change', () => {
     delete slider.dataset.moving;
@@ -197,7 +181,7 @@ for (const key of ['input', 'output']) {
     target = null;
     if (stale) {
       render();
-      inform('Il dispositivo o il volume è cambiato. Controlla prima di riprovare.');
+      inform(t('err_volume_changed'));
       return;
     }
     mix(key, Number(slider.value));
@@ -205,7 +189,7 @@ for (const key of ['input', 'output']) {
   slider.addEventListener('pointercancel', () => { target = null; delete slider.dataset.moving; render(); });
 }
 // The button can change meaning between pressing and releasing. A physical
-// mute event must never turn a click on "Silenzia" into an unmute command.
+// mute event must never turn a click on "Mute" into an unmute command.
 function microphoneAction(id, apply) {
   const button = $(id);
   let start;
@@ -223,7 +207,7 @@ function microphoneAction(id, apply) {
     const changed = start && start !== signature();
     start = null;
     if (changed) {
-      inform('Lo stato del microfono è cambiato. Controlla prima di riprovare.');
+      inform(t('err_mic_changed'));
       return;
     }
     if (!button.disabled) apply();
@@ -252,24 +236,19 @@ $('settings').addEventListener('click', () => $('preferences').showModal());
 $('about').addEventListener('click', () => $('details').showModal());
 $('tray').addEventListener('click', async () => {
   try { await window.__TAURI__.core.invoke('minimize_to_tray'); }
-  catch (error) { inform(String(error)); }
+  catch (error) { inform(t(String(error))); }
 });
 
 async function start() {
   const api = window.__TAURI__;
-  if (!api) {
-    $('link').textContent = 'Applicazione non avviata';
-    $('hint').textContent = 'Apri HyperX Alpha dal programma eseguibile o usa la modalità demo.';
-    $('refresh').disabled = true;
-    return;
-  }
+  if (!await i18n.ready) return;
   try {
     await api.event.listen('alpha-state', e => accept(e.payload));
     accept(await api.core.invoke('snapshot'));
   } catch (error) {
-    $('link').textContent = 'Lettore non disponibile';
-    $('hint').textContent = 'Chiudi e riapri il pannello.';
-    inform(String(error));
+    $('link').textContent = t('err_reader');
+    $('hint').textContent = t('err_reopen');
+    inform(t(String(error)));
   }
 }
 start();

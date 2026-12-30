@@ -18,18 +18,18 @@ pub enum Status {
 }
 
 impl Status {
-    pub fn label(self) -> &'static str {
+    pub fn message_key(self) -> &'static str {
         match self {
-            Self::Searching => "Ricerca in corso",
-            Self::NoDongle => "Ricevitore USB assente",
-            Self::Disconnected => "Ricevitore presente, cuffie scollegate",
-            Self::Connected => "Cuffie collegate",
-            Self::Denied => "Accesso al ricevitore negato",
-            Self::Busy => "Ricevitore occupato",
-            Self::Multiple => "Più ricevitori rilevati",
-            Self::Unsupported => "Interfaccia USB non riconosciuta",
-            Self::Timeout => "Il ricevitore non risponde",
-            Self::IoError => "Comunicazione USB interrotta",
+            Self::Searching => "status_searching",
+            Self::NoDongle => "status_no_dongle",
+            Self::Disconnected => "status_disconnected",
+            Self::Connected => "status_connected",
+            Self::Denied => "status_denied",
+            Self::Busy => "status_busy",
+            Self::Multiple => "status_multiple",
+            Self::Unsupported => "status_unsupported",
+            Self::Timeout => "status_timeout",
+            Self::IoError => "status_io_error",
         }
     }
 }
@@ -135,24 +135,21 @@ impl Snapshot {
 
     pub(crate) fn validate(&self, change: Change, generation: u64) -> Result<bool, &'static str> {
         if self.status != Status::Connected || self.generation != generation {
-            return Err("Collegamento cambiato. Controlla lo stato delle cuffie.");
+            return Err("err_link_changed");
         }
         if change.request().is_none() {
-            return Err("Valore non supportato.");
+            return Err("err_unsupported");
         }
-        let current = self
-            .headset
-            .get(change.query())
-            .ok_or("Impostazione ancora da leggere.")?;
+        let current = self.headset.get(change.query()).ok_or("err_not_read")?;
         if matches!(change, Change::MicMute(_)) && self.headset.boom != Some(true) {
-            return Err("Verifica che il microfono sia inserito.");
+            return Err("err_connect_mic");
         }
         if matches!(change, Change::Level(_))
             && (self.headset.sidetone != Some(true)
                 || self.headset.boom != Some(true)
                 || self.headset.muted != Some(false))
         {
-            return Err("Per regolare il ritorno servono microfono e ritorno voce attivi.");
+            return Err("err_sidetone");
         }
         Ok(current != change)
     }

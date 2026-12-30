@@ -222,7 +222,7 @@ impl Transport for Device {
         if n != LEN {
             return Err(io::Error::new(
                 io::ErrorKind::WriteZero,
-                "Rapporto HID incompleto",
+                "incomplete HID report",
             ));
         }
         Ok(())

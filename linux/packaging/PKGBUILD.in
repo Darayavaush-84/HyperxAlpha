@@ -7,8 +7,8 @@ license=('LicenseRef-HyperX-Alpha-Local' 'OFL-1.1')
 depends=(glibc libgcc gtk3 gdk-pixbuf2 cairo glib2 dbus webkit2gtk-4.1 libsoup3
          libayatana-appindicator psmisc systemd pipewire pipewire-audio pipewire-pulse
          "wireplumber>=0.5" libpulse libnotify libmysofa swh-plugins util-linux coreutils)
-makedepends=(rust cargo pkgconf)
-checkdepends=(nodejs desktop-file-utils)
+makedepends=(rust cargo pkgconf nodejs)
+checkdepends=(desktop-file-utils)
 options=(!debug !lto)
 source=("$pkgname-$pkgver.tar.gz")
 sha256sums=('@SHA256@')
@@ -24,20 +24,23 @@ _buildenv() {
 build() {
     _buildenv
     cargo build --release --locked -j "${ALPHA_JOBS:-4}"
+    node packaging/desktop.cjs > target/local.hyperx.alpha.desktop
 }
 check() {
     _buildenv
     cargo test --release --locked -j "${ALPHA_JOBS:-4}"
     node --check ui/app.js
+    node --check ui/i18n.js
+    node tests/catalogs.cjs
     node --check ui/studio.js
-    desktop-file-validate packaging/local.hyperx.alpha.desktop
+    desktop-file-validate target/local.hyperx.alpha.desktop
     udevadm verify packaging/70-hyperx-alpha.rules
     test "$(target/release/hyperx-alpha --version)" = "HyperX Alpha $pkgver"
 }
 package() {
     cd "$srcdir/$pkgname-$pkgver"
     install -Dm755 target/release/hyperx-alpha "$pkgdir/usr/bin/hyperx-alpha"
-    install -Dm644 packaging/local.hyperx.alpha.desktop -t "$pkgdir/usr/share/applications"
+    install -Dm644 target/local.hyperx.alpha.desktop -t "$pkgdir/usr/share/applications"
     install -Dm644 ui/icon.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/local.hyperx.alpha.svg"
     install -Dm644 packaging/70-hyperx-alpha.rules -t "$pkgdir/usr/lib/udev/rules.d"
     install -Dm644 README.md -t "$pkgdir/usr/share/doc/$pkgname"

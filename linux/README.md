@@ -1,6 +1,6 @@
-# HyperX Alpha 0.2.3
+# HyperX Alpha 0.3.0
 
-Pannello indipendente in Rust e Tauri per le **HyperX Cloud Alpha Wireless di prima generazione** con dongle USB HP `03f0:098d`. Usa il driver audio USB di Linux e gestisce i comandi proprietari tramite HID. La 0.2.3 riunisce equalizzatore, audio spaziale, microfono e batteria.
+Pannello indipendente in Rust e Tauri per le **HyperX Cloud Alpha Wireless di prima generazione** con dongle USB HP `03f0:098d`. Usa il driver audio USB di Linux e gestisce i comandi proprietari tramite HID. La 0.3.0 aggiunge il cambio di lingua senza riavvio.
 
 ## Avvio
 
@@ -25,6 +25,16 @@ Dopo l’installazione puoi aprire **HyperX Alpha** dal menu o usare uno dei com
 
 Usa un solo lettore del dongle alla volta. Un secondo avvio della stessa modalità grafica riapre il pannello. Se compare «Ricevitore occupato», chiudi l’altro lettore anche nella tray. Non avviare l’app con sudo. La demo può convivere con l’app reale.
 
+## Lingua
+
+L’app segue la lingua del desktop. Apri **Impostazioni → Lingua** e scegli **Sistema** o una delle otto lingue disponibili.
+
+English · Italiano · Deutsch · Français · Español · Polski · Svenska · Norsk bokmål
+
+La finestra e il menu nell’area di notifica cambiano subito. Anche le notifiche della batteria e i successivi comandi da terminale usano la preferenza salvata. Se la lingua del sistema non è disponibile viene usato l’inglese. Il menu applicazioni di KDE segue la lingua del desktop.
+
+La scelta viene salvata insieme alle preferenze. In modalità demo vale per la singola sessione. In sola lettura viene mostrata la scelta salvata. I nomi dei profili personali e le chiavi dei comandi JSON restano invariati. La lingua degli annunci vocali emessi dalla cuffia dipende dal firmware.
+
 ## Panoramica
 
 - **Microfono** mostra lo stato dell’asta e il mute della cuffia. Il pulsante Silenzia invia un comando esplicito al dongle e controlla la risposta. Il dispositivo può emettere un tono o un annuncio. Se anche Linux è silenziato, la riattivazione avviene in due passaggi distinti. In **Dettagli dispositivo** trovi i due stati separati e il controllo del mute di Linux. Un’app di chiamata può avere un altro mute locale.
@@ -37,7 +47,7 @@ Usa un solo lettore del dongle alla volta. Un secondo avvio della stessa modalit
 
 Al primo avvio la riproduzione è stereo e l’equalizzatore è spento. Scegli un profilo e accendi **Equalizzatore**. Ogni cursore regola una banda da −10 a +10 dB a passi di 0,1. La modifica si applica al rilascio o con le frecce. Fai doppio clic per azzerare una banda. Con l’equalizzatore spento puoi preparare una curva senza applicarla.
 
-**Flat** azzera la correzione software. Balanced, Gaming, Voice Chat, Bass Boost, Bass Cut, Treble Boost e Treble Cut sono adattamenti dei sette profili del modello in NGENUITY Legacy 2.39.0.0. Le frequenze sono 32, 64, 125, 250, 500 Hz e 1, 2, 4, 8, 16 kHz. I filtri Linux utilizzano Q pari a √2. I guadagni seguono la scala di comando Windows. La risposta acustica dei filtri proprietari resta da misurare.
+**Flat** azzera la correzione software. Bilanciato, Gioco, Chat vocale, Più bassi, Meno bassi, Più alti e Meno alti sono adattamenti dei sette profili del modello in NGENUITY Legacy 2.39.0.0. Le frequenze sono 32, 64, 125, 250, 500 Hz e 1, 2, 4, 8, 16 kHz. I filtri Linux utilizzano Q pari a √2. I guadagni seguono la scala di comando Windows. La risposta acustica dei filtri proprietari resta da misurare.
 
 **Salva** crea un profilo personale. Puoi conservarne 32, con un nome di massimo 40 caratteri. Per aggiornare un profilo usa lo stesso nome e conferma la sovrascrittura. La matita consente di rinominarlo o eliminarlo. L’eliminazione mantiene la curva corrente per evitare cambi di livello improvvisi.
 
@@ -61,7 +71,7 @@ L’indicatore usa la percentuale comunicata dal dispositivo. L’ingranaggio pe
 
 Le ore residue sono una stima dello storico di collegamento. Il calcolo richiede almeno 5 ore osservate e 5 punti di calo, con un ritmo di scarica plausibile. Vengono esclusi ricarica, cavo dati rilevato, salti di livello anomali e intervalli oltre 100 secondi. Il tempo collegato può includere pause di ascolto. **Azzera storico** elimina le statistiche apprese e conserva le soglie. La freccia verso il basso riduce l’app nella tray, la chiusura normale termina il programma. Nessun avvio automatico.
 
-Profili, stato degli effetti e soglie vengono scritti in `$XDG_CONFIG_HOME/hyperx-alpha/settings.json`. Le statistiche aggregate e le segnalazioni già effettuate vanno in `$XDG_STATE_HOME/hyperx-alpha/battery.json`. Le cartelle predefinite sono `~/.config` e `~/.local/state`. Il tema usa l’archiviazione locale della finestra. Non vengono memorizzati campioni audio.
+Lingua, profili, stato degli effetti e soglie vengono scritti in `$XDG_CONFIG_HOME/hyperx-alpha/settings.json`. Le statistiche aggregate e le segnalazioni già effettuate vanno in `$XDG_STATE_HOME/hyperx-alpha/battery.json`. Le cartelle predefinite sono `~/.config` e `~/.local/state`. Il tema usa l’archiviazione locale della finestra. Non vengono memorizzati campioni audio.
 
 ## Arch e CachyOS
 
@@ -71,14 +81,14 @@ Gli effetti usano PipeWire con filter-chain, WirePlumber 0.5 o successivo, libmy
 
 ```sh
 ./packaging/package.sh
-cd dist/0.2.3-1
+cd dist/0.3.0-1
 sha256sum -c SHA256SUMS
 ```
 
 Prima dell’aggiornamento chiudi la versione in esecuzione anche nella tray. Dalla cartella del pacchetto verificato puoi installare con il comando seguente.
 
 ```sh
-sudo pacman -U ./hyperx-alpha-0.2.3-1-x86_64.pkg.tar.zst
+sudo pacman -U ./hyperx-alpha-0.3.0-1-x86_64.pkg.tar.zst
 ```
 
 Se il ricevitore era già inserito e compare «Accesso negato», ricollegalo al termine di eventuali chiamate. Per disinstallare il pacchetto usa `sudo pacman -R hyperx-alpha`.
@@ -90,13 +100,14 @@ cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked --all-targets
 cargo test --locked --no-default-features --all-targets
+node tests/catalogs.cjs
 node tests/ui.cjs
 python3 -IB tests/audio_engine_lab.py
 python3 -IB tests/desktop_lab.py
 python3 -IB tests/continuity.py
 ```
 
-Le suite Rust ordinarie non aprono dispositivi reali. I dati in `tests/data/` contengono prefissi anonimi di 39 risposte e 5 eventi. La build senza funzionalità predefinite permette la sola diagnostica da terminale. Il test UI usa `playwright-core` e una comunicazione Tauri simulata. `CHROMIUM` può indicare il percorso di un browser Chromium locale.
+Le suite Rust ordinarie non aprono dispositivi reali. I dati in `tests/data/` contengono prefissi anonimi di 39 risposte e 5 eventi. La build senza funzionalità predefinite permette la sola diagnostica da terminale. Il test dei cataloghi verifica i riferimenti ai messaggi, i segnaposto e le voci KDE. Il test UI prova il cambio tra tutte le lingue con equalizzatore attivo. Usa `playwright-core` e una comunicazione Tauri simulata. `CHROMIUM` può indicare il percorso di un browser Chromium locale.
 
 I test Python eseguono i test Rust contrassegnati come ignorati in ambienti privati. Servono NumPy, gli strumenti PipeWire e WirePlumber, il modello MIT KEMAR, libpulse, dbus-python e PyGObject. Il banco audio controlla le curve, i canali, la protezione dei picchi e il ripristino degli instradamenti su uscite virtuali. Verifica anche il livello e la separazione fra le orecchie con diversi segnali stereo e controlla che a 0% le riflessioni scompaiano senza perdere i canali surround originali. Il banco desktop usa un microfono virtuale privo di ingresso fisico e un servizio di notifiche privato. La prova di continuità controlla i collegamenti e misura il segnale virtuale durante i cambi fra Stereo, 5.1 e 7.1 con un singolo lettore aperto. Queste prove non misurano il ritardo radio o il suono negli auricolari.
 

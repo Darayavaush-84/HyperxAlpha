@@ -119,24 +119,22 @@ impl<T: Transport> Session<'_, T> {
         let key = change.query();
         let before = self.state.headset.get(key);
         if !self.query(Query::Link)? || self.state.generation != generation || !self.query(key)? {
-            return Ok(Err(
-                "Collegamento non confermato. Nessuna modifica inviata.",
-            ));
+            return Ok(Err("err_no_send"));
         }
         if key == Query::Mute && !self.query(Query::Boom)? {
-            return Ok(Err("Asta del microfono non rilevata."));
+            return Ok(Err("err_boom"));
         }
         self.events()?;
         match self.state.validate(change, generation) {
             Err(e) => return Ok(Err(e)),
             Ok(false) => return Ok(Ok(())),
             Ok(true) if before != self.state.headset.get(key) => {
-                return Ok(Err("Il valore è cambiato sulle cuffie. Ricontrollalo."));
+                return Ok(Err("err_headset_changed"));
             }
             Ok(true) => {}
         }
         let Some(packet) = change.request() else {
-            return Ok(Err("Impostazione non valida."));
+            return Ok(Err("err_invalid"));
         };
         self.device.send(packet)?;
         if key == Query::Mute {
@@ -150,15 +148,13 @@ impl<T: Transport> Session<'_, T> {
                     return Ok(Ok(()));
                 }
             }
-            return Ok(Err("Mute non confermato. Controlla il LED del microfono."));
+            return Ok(Err("err_mute"));
         }
         if !self.query(key)?
             || self.state.generation != generation
             || self.state.headset.get(key) != Some(change)
         {
-            return Ok(Err(
-                "Modifica non confermata dalle cuffie. Controlla il valore letto.",
-            ));
+            return Ok(Err("err_setting"));
         }
         Ok(Ok(()))
     }

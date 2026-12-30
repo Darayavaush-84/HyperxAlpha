@@ -1,6 +1,10 @@
 // Optional offline UI test. The browser only sees an in-memory Tauri bridge.
 const { chromium } = require('playwright-core');
 const path = require('node:path');
+const fs = require('node:fs');
+const localeDir = path.resolve(__dirname, '../locales');
+const catalogs = Object.fromEntries(fs.readdirSync(localeDir).filter(f => f.endsWith('.json'))
+  .map(f => [f.slice(0,-5),JSON.parse(fs.readFileSync(path.join(localeDir,f),'utf8'))]));
 const assert = require('node:assert/strict');
 
 async function run(browser) {
@@ -19,9 +23,9 @@ async function run(browser) {
     }
     return route.fulfill({ path: file });
   });
-  await page.addInitScript(() => {
+  await page.addInitScript((catalogs) => {
     const data = {
-      mode:'live', revision:1, completed:0, version:'0.2.3', error:null,
+      mode:'live', revision:1, completed:0, version:'0.3.0', error:null,
       mixer:{input:{serial:'2',percent:90,muted:false},output:{serial:'1',percent:70,muted:false}},
       state:{status:'connected', generation:2, last_sync:1789384421, receiver_firmware:'4.1.0.7',
         cable:{product:'03f0:0b8d', revision:'3.1.0.7'},
@@ -30,14 +34,16 @@ async function run(browser) {
     window.sent = [];
     let receive,studioEvent;
     const profiles=[{name:'Flat',gains_db:Array(10).fill(0)},{name:'Gaming',gains_db:[1,-1.4,-1.4,.8,2,3.4,4.3,2.5,0,-2.7]}];
-    const studio={revision:0,engine:{active:false,channels:0,source_channels:2},audio:{enabled:false,profile:'Flat',gains_db:profiles[0].gains_db,custom:[],spatial:'stereo',ambience:70},
+    const studio={revision:0,language:"system",engine:{active:false,channels:0,source_channels:2},audio:{enabled:false,profile:'Flat',gains_db:profiles[0].gains_db,custom:[],spatial:'stereo',ambience:70},
       alerts:{early:false,low:true,critical:false,full:false},remaining_hours:null,warning:null,plan:{preamp_db:0,gains_db:Array(10).fill(0)}};
     window.studioData=studio;
+    window.publishStudio=()=>{studio.revision++;studioEvent({payload:structuredClone(studio)});};
     window.testState = data;
     window.publishTest = () => { data.revision++; receive({ payload:structuredClone(data) }); };
     window.__TAURI__ = {
       event:{listen:async (key,cb) => { if(key==='alpha-state')receive = cb;else if(key==='alpha-studio') studioEvent=cb;else throw Error('Unknown event'); }},
       core:{invoke:async (name,args) => {
+        if (name==='localization') return {catalogs,system:'it',choice:studio.language};
         if (name==='snapshot') return structuredClone(data);
         if (name==='studio_snapshot') return structuredClone([studio,profiles]);
         if (name==='studio_change') {
@@ -45,6 +51,7 @@ async function run(browser) {
           const {kind,value:v}=args.edit;
           if(window.delayStudio)await new Promise(r=>{window.studioAck=r;});
           const a=studio.audio;
+          if(kind==='language')studio.language=v;
           if(kind==='alerts')studio.alerts=v;
           if(kind==='audio'){
             if(v.action==='enable')a.enabled=v.enabled;
@@ -79,9 +86,10 @@ async function run(browser) {
         data.completed++; window.publishTest();
       }}
     };
-  });
+  },catalogs);
 
   await page.goto('http://alpha.test/index.html');
+  await page.waitForSelector('#language option[value=it]',{state:'attached'});
   await page.evaluate(() => document.fonts.ready);
   const text = id => page.locator('#'+id).textContent();
   const updates = () => page.evaluate(() => window.sent);
@@ -175,6 +183,78 @@ async function run(browser) {
       assert.equal(await text('ambience-percent'),'100%');
     }
   }
+// Switch within one session with active EQ and surround, including
+  // warnings, localized numbers and untranslated personal profile names.
+  await page.setViewportSize({width:960,height:720});
+  await page.locator('#profile').selectOption('Gaming');
+  await page.locator('[name=spatial][value="7.1"]+span').click();
+  await page.evaluate(()=>{
+    studioData.audio.custom.push({name:'Studio <3', gains_db:Array(10).fill(0)});
+    studioData.remaining_hours=12;
+    testState.state.cable=null;
+    testState.state.headset.charging=false;
+    publishTest();
+  });
+  const localePicker = page.locator('#language');
+  assert.equal(await localePicker.locator('option').count(),Object.keys(catalogs).length+1);
+  const initialAudio=await page.evaluate(()=>structuredClone(studioData.audio));
+  for (const [code,{messages:msg,name}] of Object.entries(catalogs)) {
+    await page.locator('#settings').click();
+    await localePicker.selectOption(code);
+    await page.waitForFunction(c=>document.documentElement.lang===c&&studioData.language===c,code);
+    assert.equal(await localePicker.locator('option:checked').textContent(),name);
+    assert.equal(await text('preferences-title'),msg.settings);
+    assert.equal(await text('overview-tab'),msg.overview);
+    assert.equal(await text('microphone'),msg.mic_active);
+    assert.equal(await text('charge'),msg.on_battery);
+    assert.equal(await text('remaining'),msg.hours_left.replace('{hours}',12));
+    assert.equal(await page.locator('#tray').getAttribute('title'),msg.minimize);
+    assert.equal(await page.locator('#system-mute').getAttribute('aria-label'),msg.linux_mute);
+    assert.equal(await page.locator('#profile option:checked').textContent(),msg.preset_gaming);
+    assert.equal(await page.locator('#profile option').last().textContent(),'Studio <3');
+    assert.equal(await text('spatial-info'),msg.side_stereo);
+    assert.ok((await text('graph')).includes(msg.source_stereo));
+    assert.equal(await page.locator('#sliders output').nth(6).textContent(),
+      '+'+new Intl.NumberFormat(code,{minimumFractionDigits:1}).format(4.3));
+    assert.deepEqual(await page.evaluate(()=>studioData.audio),initialAudio);
+    await sample('language-'+code);
+    await page.keyboard.press('Escape');
+    for (const id of ['overview','audio']) {
+      await page.locator('#'+id+'-tab').click();
+      for (const [width,height] of views) {
+        await page.setViewportSize({width,height});
+        const [w,h,raw]=await page.evaluate(()=>[
+          document.documentElement.scrollWidth,document.documentElement.scrollHeight,
+          /(?:\b(?:err_|preset_|hint_|status_)\w+|\{\w+\})/.test(document.body.innerText)
+        ]);
+        if(width===960 || width===720)await sample(id+'-'+code+'-'+width);
+        assert.equal(raw,false,code+' '+id);
+        assert.equal(w,width,code+' '+id+' width '+width);
+        if(width>=720)assert.equal(h,height,code+' '+id+' height '+height);
+      }
+    }
+    await page.setViewportSize({width:960,height:720});
+    await page.evaluate(()=>{
+      studioData.engine.error='err_filter_route';
+      studioData.missed_battery=9;
+      publishTest();
+      window.publishStudio();
+    });
+    assert.equal(await text('graph'),msg.err_filter_route);
+    assert.equal(await text('history-info'),msg.notify_failed.replace('{level}',9));
+    await page.evaluate(()=>{studioData.engine.error=null;studioData.missed_battery=null;window.publishStudio();});
+  }
+  await page.locator('#settings').click();
+  await localePicker.selectOption('system');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('html').getAttribute('lang'),'it');
+  await page.evaluate(()=>{
+    testState.state.cable={product:'03f0:0b8d',revision:'3.1.0.7'};
+    testState.state.headset.charging=true;
+    publishTest();
+  });
+  assert.deepEqual(await updates(),[]);
+  console.log(Object.keys(catalogs).length+' languages with live switching, profiles and system default OK');
   await page.locator('#overview-tab').click();
   await page.locator('#settings').click();
   await page.locator('#critical').click();
@@ -251,7 +331,7 @@ async function run(browser) {
   assert.equal(await text('charge'),'A batteria');
   await page.evaluate(() => {window.testState.mode='read_only';window.publishTest();});
   assert.equal(await page.locator('#voice').isDisabled(),true);
-  for(const id of ['eq-on','band-4','profile','spatial','ambience','alerts','mic-toggle','input','output']) assert.equal(await page.locator('#'+id).evaluate(el=>el.disabled),true,id);
+  for(const id of ['eq-on','band-4','profile','language','spatial','ambience','alerts','mic-toggle','input','output']) assert.equal(await page.locator('#'+id).evaluate(el=>el.disabled),true,id);
   const states=['no_dongle','disconnected','busy','denied','unsupported','multiple','timeout','io_error'];
   for(const status of states) {
     await page.evaluate(status => {

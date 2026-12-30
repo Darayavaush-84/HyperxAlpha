@@ -133,10 +133,10 @@ fn check_name(name: &str) -> Check {
         || name.chars().any(|c| c.is_control() || matches!(c,
             '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}'))
     {
-        return Err("Usa un nome da 1 a 40 caratteri su una sola riga.");
+        return Err("err_profile_name");
     }
     if FACTORY.iter().any(|(s, _)| s.eq_ignore_ascii_case(name)) {
-        return Err("Scegli un nome diverso dai profili predefiniti.");
+        return Err("err_reserved");
     }
     Ok(())
 }
@@ -153,38 +153,38 @@ impl AudioSettings {
                     .find(|p| p.name == name)
                     .map(|p| p.gains_db)
             })
-            .ok_or("Profilo non trovato.")
+            .ok_or("err_missing_profile")
     }
 
     fn custom_index(&self, name: &str) -> Result<usize, &'static str> {
         self.custom
             .iter()
             .position(|p| p.name == name)
-            .ok_or("Seleziona un profilo personale.")
+            .ok_or("err_select_custom")
     }
 
     pub fn validate(&self) -> Check {
         if self.ambience > 100 {
-            return Err("L’intensità dell’ambiente deve essere tra 0 e 100%.");
+            return Err("err_ambience");
         }
         if self.custom.len() > MAX_PROFILES {
-            return Err("Puoi salvare fino a 32 profili personali.");
+            return Err("err_profile_limit");
         }
         if !valid_gains(&self.gains_db) {
-            return Err("Guadagno fuori dall’intervallo da −10 a +10 dB.");
+            return Err("err_gain");
         }
         let mut names = std::collections::BTreeSet::new();
         for p in &self.custom {
             check_name(&p.name)?;
             if !valid_gains(&p.gains_db) {
-                return Err("Profilo con guadagno fuori intervallo.");
+                return Err("err_profile_gain");
             }
             if !names.insert(p.name.to_lowercase()) {
-                return Err("Esiste già un profilo con questo nome.");
+                return Err("err_duplicate");
             }
         }
         if !self.profile.is_empty() && !same_curve(self.gains_db, self.lookup(&self.profile)?) {
-            return Err("Le bande non corrispondono al profilo selezionato.");
+            return Err("err_band_mismatch");
         }
         Ok(())
     }
@@ -211,7 +211,7 @@ impl AudioSettings {
                 check_name(&name)?;
                 if let Ok(index) = self.custom_index(&name) {
                     if !overwrite {
-                        return Err("Esiste già un profilo con questo nome.");
+                        return Err("err_duplicate");
                     }
                     next.custom[index].gains_db = self.gains_db;
                 } else {

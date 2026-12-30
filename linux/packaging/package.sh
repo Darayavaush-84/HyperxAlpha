@@ -14,8 +14,9 @@ trap 'rm -rf -- "$work"' EXIT
 tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@${SOURCE_DATE_EPOCH:-0}" \
     --transform "s,^,$name/," -czf "$work/$name.tar.gz" \
     .gitignore Cargo.toml Cargo.lock build.rs tauri.conf.json README.md NOTICE \
+    locales/*.json locales/README.md \
     src/*.rs src/desktop/*.rs src/audio_engine/*.rs ui/*.{html,css,js,svg} ui/fonts/*.{txt,ttf} assets/icon.png \
-    tests/*.rs tests/*.cjs tests/*.py tests/data/*.txt packaging/{*.in,*.desktop,*.sh,*.rules}
+    tests/*.rs tests/*.cjs tests/*.py tests/data/*.txt packaging/{*.in,*.cjs,*.sh,*.rules}
 digest=$(sha256sum "$work/$name.tar.gz" | cut -d' ' -f1)
 sed "s/@VERSION@/$version/g;s/@SHA256@/$digest/g" packaging/PKGBUILD.in > "$work/PKGBUILD"
 cd "$work"

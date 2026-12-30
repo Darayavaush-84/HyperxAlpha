@@ -58,10 +58,10 @@ struct Filter {
 impl Filter {
     fn start(plan: RenderPlan) -> Result<Self, String> {
         if !Path::new(graph::KEMAR).is_file() {
-            return Err("Modello audio spaziale MIT KEMAR assente. Controlla libmysofa.".into());
+            return Err("err_kemar".into());
         }
         if !Path::new(graph::LIMITER).is_file() {
-            return Err("Limitatore non disponibile. Controlla swh-plugins.".into());
+            return Err("err_limiter".into());
         }
         let objects = pipewire::snapshot()?;
         let target = pipewire::discover(&objects)?;
@@ -69,7 +69,7 @@ impl Filter {
             .iter()
             .any(|o| o["info"]["props"]["filter.smart.name"] == "hyperx-alpha")
         {
-            return Err("È già attivo un filtro HyperX Alpha.".into());
+            return Err("err_filter_active".into());
         }
         let names = Names::new();
         // -m keeps the module inside the client. A crash of the owning worker
@@ -92,7 +92,7 @@ impl Filter {
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()
-            .map_err(|_| "Impossibile avviare il filtro PipeWire.")?;
+            .map_err(|_| "err_filter_start")?;
         let mut filter = Self {
             child,
             names,
@@ -108,21 +108,18 @@ impl Filter {
         let until = Instant::now() + timeout;
         loop {
             if !matches!(self.child.try_wait(), Ok(None)) {
-                return Err("Il filtro PipeWire si è chiuso.".into());
+                return Err("err_filter_closed".into());
             }
             let objects = pipewire::snapshot()?;
             if pipewire::discover(&objects)? != self.target {
-                return Err("L’uscita HyperX è cambiata.".into());
+                return Err("err_output_changed".into());
             }
             if pipewire::routed(&objects, &self.names, &self.target, &self.plan) {
                 self.source_channels = pipewire::source_channels(&objects, &self.names.input);
                 return Ok(());
             }
             if Instant::now() >= until {
-                return Err(
-                    "Filtro non confermato sull’uscita HyperX. Controlla PipeWire e WirePlumber."
-                        .into(),
-                );
+                return Err("err_filter_route".into());
             }
             thread::sleep(Duration::from_millis(30));
         }
@@ -131,11 +128,9 @@ impl Filter {
     fn close(&mut self) -> Result<(), String> {
         if !matches!(self.child.try_wait(), Ok(Some(_))) {
             if self.child.kill().is_err() && !matches!(self.child.try_wait(), Ok(Some(_))) {
-                return Err("Impossibile chiudere il filtro PipeWire.".into());
+                return Err("err_filter_stop".into());
             }
-            self.child
-                .wait()
-                .map_err(|_| "Chiusura del filtro non confermata.")?;
+            self.child.wait().map_err(|_| "err_filter_shutdown")?;
         }
         Ok(())
     }
@@ -174,7 +169,7 @@ impl Engine {
             ..Default::default()
         };
         if check.plan() != plan {
-            return Err("Piano audio non valido o compensazione incoerente.".into());
+            return Err("err_plan".into());
         }
         if plan.bypass() && self.filter.is_none() {
             self.stop()?;

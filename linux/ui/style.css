@@ -237,3 +237,10 @@ select:disabled{cursor:default}
 }
 select{appearance:none;-webkit-appearance:none;padding:7px 30px 7px 11px;background:linear-gradient(45deg,transparent 50%,var(--muted) 50%) calc(100% - 15px) center / 5px 5px no-repeat,linear-gradient(135deg,var(--muted) 50%,transparent 50%) calc(100% - 10px) center / 5px 5px no-repeat,var(--deep)}
 select option,select optgroup{background:var(--panel);color:var(--ink)}
+.language-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px}
+#language{width:auto;min-width:0;max-width:72%;font-size:15px}
+#preferences,#profile-dialog,#details{max-height:94vh;overflow-y:auto}
+#preferences .row span,#details dt{overflow-wrap:anywhere;min-width:0}
+#details dl div{gap:12px}
+#details dd{text-align:right}
+#reset-history{flex-shrink:0}

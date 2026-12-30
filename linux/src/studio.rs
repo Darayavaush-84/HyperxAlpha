@@ -5,6 +5,7 @@ use crate::{
     audio_engine::{Engine, EngineStatus},
     battery::{Alerts, Battery, Ledger, Notice},
     dsp::{AudioChange, AudioSettings, RenderPlan, Spatial},
+    i18n::Language,
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
@@ -24,6 +25,8 @@ use std::{
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Settings {
+    #[serde(default, skip_serializing_if = "Language::is_system")]
+    language: Language,
     audio: AudioSettings,
     alerts: Alerts,
 }
@@ -31,6 +34,8 @@ struct Settings {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct View {
     pub revision: u64,
+    pub language: Language,
+    pub missed_battery: Option<u8>,
     pub audio: AudioSettings,
     pub alerts: Alerts,
     pub remaining_hours: Option<u32>,
@@ -47,6 +52,7 @@ pub struct View {
     deny_unknown_fields
 )]
 pub enum Edit {
+    Language(String),
     Audio(AudioChange),
     Alerts(Alerts),
     ResetHistory,
@@ -70,8 +76,8 @@ impl Link {
         let (tx, rx) = mpsc::sync_channel(1);
         self.0
             .send(Message::Edit(edit, tx))
-            .map_err(|_| "Servizio audio chiuso.")?;
-        rx.recv().map_err(|_| "Servizio audio non disponibile.")?
+            .map_err(|_| "err_audio_closed")?;
+        rx.recv().map_err(|_| "err_audio")?
     }
 }
 
@@ -166,7 +172,14 @@ fn save(path: &Path, data: &impl Serialize) -> io::Result<()> {
     result
 }
 
-fn notification(n: Notice) -> bool {
+pub fn saved_language() -> Language {
+    location("XDG_CONFIG_HOME", ".config", "settings.json")
+        .and_then(|path| read_file::<Settings>(&path).ok())
+        .map(|s| s.language)
+        .unwrap_or_default()
+}
+
+fn notification(n: Notice, language: Language) -> bool {
     Command::new("/usr/bin/timeout")
         .args([
             "-k",
@@ -177,7 +190,7 @@ fn notification(n: Notice) -> bool {
             "--icon=local.hyperx.alpha",
             "--hint=boolean:suppress-sound:true",
             "HyperX Cloud Alpha Wireless",
-            &n.body(),
+            &n.body(language),
         ])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -215,10 +228,7 @@ impl Worker {
                 Some(s) if s.audio.validate().is_ok() => settings = s,
                 _ => {
                     prefs = None;
-                    warning = Some(
-                        "Impostazioni non leggibili. Modifiche valide solo per questa sessione."
-                            .into(),
-                    );
+                    warning = Some("err_preferences".into());
                 }
             }
             match history
@@ -228,14 +238,14 @@ impl Worker {
                 Some(s) if s.valid() => ledger = s,
                 _ => {
                     history = None;
-                    warning = Some(
-                        "Storico della batteria non leggibile. Raccolta solo in memoria.".into(),
-                    );
+                    warning = Some("err_history".into());
                 }
             }
         }
         let view = View {
             revision: 0,
+            language: settings.language,
+            missed_battery: None,
             plan: settings.audio.plan(),
             audio: settings.audio,
             alerts: settings.alerts,
@@ -265,7 +275,7 @@ impl Worker {
             if save(path, &self.battery.ledger).is_ok() {
                 self.saved = self.battery.ledger.clone();
             } else {
-                self.view.warning = Some("Impossibile salvare lo storico della batteria.".into());
+                self.view.warning = Some("err_save_history".into());
             }
             self.last_save = Instant::now();
         }
@@ -286,20 +296,16 @@ impl Worker {
         if let Some(n) = alert {
             if self.retry_notice.is_some_and(|t| Instant::now() < t) {
                 self.battery.ledger.restore_alerts(&before);
-            } else if notification(n) {
+            } else if notification(n, self.view.language) {
                 self.retry_notice = None;
-                if self
-                    .view
-                    .warning
-                    .as_deref()
-                    .is_some_and(|s| s.starts_with("Notifica non recapitata."))
-                {
-                    self.view.warning = None;
-                }
+                self.view.missed_battery = None;
             } else {
                 self.battery.ledger.restore_alerts(&before);
                 self.retry_notice = Some(Instant::now() + Duration::from_secs(25));
-                self.view.warning = Some(format!("Notifica non recapitata. {}", n.body()));
+                self.view.missed_battery = Some(match n {
+                    Notice::Full => 100,
+                    Notice::Low(level) => level,
+                });
             }
         }
         self.flush_history(!self.connected || alert.is_some());
@@ -307,13 +313,17 @@ impl Worker {
 
     fn edit(&mut self, edit: Edit) -> Result<(), String> {
         if self.mode == Mode::ReadOnly {
-            return Err("Modalità di sola lettura.".into());
+            return Err("err_read_only".into());
         }
         let mut next = Settings {
+            language: self.view.language,
             audio: self.view.audio.clone(),
             alerts: self.view.alerts,
         };
         match edit {
+            Edit::Language(code) => {
+                next.language = Language::choice(&code).ok_or("err_language")?;
+            }
             Edit::Audio(change) => next.audio.apply(change)?,
             Edit::Alerts(alerts) => next.alerts = alerts,
             Edit::ResetHistory => {
@@ -332,11 +342,9 @@ impl Worker {
         if let Some(path) = &self.prefs
             && save(path, &next).is_err()
         {
-            self.view.warning = Some(
-                "Impossibile salvare le impostazioni. Modifiche valide solo per questa sessione."
-                    .into(),
-            );
+            self.view.warning = Some("err_save_preferences".into());
         }
+        self.view.language = next.language;
         self.view.alerts = next.alerts;
         self.view.plan = next.audio.plan();
         self.view.audio = next.audio;
@@ -471,6 +479,7 @@ mod tests {
     fn read_only_never_accepts_an_edit() {
         let studio = Studio::start(Mode::ReadOnly, |_| {}).unwrap();
         assert!(studio.link.change(Edit::ResetHistory).is_err());
+        assert!(studio.link.change(Edit::Language("de".into())).is_err());
         assert!(
             studio
                 .link
@@ -478,6 +487,68 @@ mod tests {
                 .is_err()
         );
     }
+    #[test]
+    fn language_changes_preserve_audio_and_alerts() {
+        let studio = Studio::start(Mode::Demo, |_| {}).unwrap();
+        studio.link.observe(&crate::demo());
+        let change = |edit| studio.link.change(edit).unwrap();
+        change(Edit::Audio(AudioChange::Select {
+            name: "Gaming".into(),
+        }));
+        change(Edit::Audio(AudioChange::Save {
+            name: "Écoute".into(),
+            overwrite: false,
+        }));
+        change(Edit::Audio(AudioChange::Enable { enabled: true }));
+        change(Edit::Audio(AudioChange::Spatial {
+            spatial: Spatial::Surround71,
+        }));
+        let original = change(Edit::Audio(AudioChange::Ambience { amount: 43 }));
+        for code in crate::i18n::catalogs().keys() {
+            let view = change(Edit::Language(code.clone()));
+            assert_eq!(view.language.code(), code);
+            assert_eq!(view.audio, original.audio);
+            assert_eq!(view.alerts, original.alerts);
+            assert_eq!(view.plan, original.plan);
+            assert_eq!(view.engine, original.engine);
+        }
+        let current = studio.current();
+        assert_eq!(
+            studio
+                .link
+                .change(Edit::Language("../it".into()))
+                .unwrap_err(),
+            "err_language"
+        );
+        assert_eq!(studio.current(), current);
+        assert!(change(Edit::Language("system".into())).language.is_system());
+    }
+
+    #[test]
+    fn legacy_settings_and_unknown_language_keep_custom_curves() {
+        let mut settings = Settings::default();
+        settings
+            .audio
+            .apply(AudioChange::Save {
+                name: "Voce".into(),
+                overwrite: false,
+            })
+            .unwrap();
+        settings.audio.ambience = 69;
+        let mut data = serde_json::to_value(&settings).unwrap();
+        assert!(data.get("language").is_none());
+        assert_eq!(
+            serde_json::from_value::<Settings>(data.clone()).unwrap(),
+            settings
+        );
+        data["language"] = "xx".into();
+        assert_eq!(serde_json::from_value::<Settings>(data).unwrap(), settings);
+        settings.language = Language::choice("de").unwrap();
+        let data = serde_json::to_value(&settings).unwrap();
+        assert_eq!(data["language"], "de");
+        assert_eq!(serde_json::from_value::<Settings>(data).unwrap(), settings);
+    }
+
     #[test]
     fn settings_are_private_atomic_and_checked() {
         use std::os::unix::fs::PermissionsExt;

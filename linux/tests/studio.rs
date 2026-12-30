@@ -24,6 +24,8 @@ fn private_studio() {
             .starts_with(&format!("unix:path={root}/bus"))
     );
     let studio = Studio::start(Mode::Live, |_| {}).unwrap();
+    let locale = studio.link.change(Edit::Language("de".into())).unwrap();
+    assert_eq!(locale.language.code(), "de");
     let mut snapshot = demo();
     snapshot.headset.battery = Some(9);
     studio.link.observe(&snapshot);
@@ -47,6 +49,13 @@ fn private_studio() {
             if spatial == Spatial::Stereo { 0 } else { 49 }
         );
     }
+    let before = studio.current();
+    for lang in ["sv", "pl", "nb", "it", "en", "es", "fr", "de"] {
+        let live = studio.link.change(Edit::Language(lang.into())).unwrap();
+        assert_eq!(live.language.code(), lang);
+        assert_eq!(live.engine, before.engine);
+        assert_eq!(live.plan, before.plan);
+    }
     let flat = edit(AudioChange::Enable { enabled: false });
     assert!(flat.engine.active && flat.plan.bypass());
     assert!(edit(AudioChange::Enable { enabled: true }).engine.active);
@@ -62,6 +71,8 @@ fn private_studio() {
     assert!(!observer.current().engine.active);
     observer.stop();
     let again = Studio::start(Mode::Live, |_| {}).unwrap();
+    assert_eq!(again.current().language.code(), "de");
+    assert_eq!(hyperx_alpha::studio::saved_language().code(), "de");
     assert_eq!(again.current().audio.profile, "Privato");
     assert_eq!(again.current().audio.ambience, 49);
     assert!(!again.current().engine.active);

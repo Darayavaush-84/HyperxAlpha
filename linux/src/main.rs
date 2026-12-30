@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-use hyperx_alpha::{Mode, Monitor, Snapshot, Status, scan};
+use hyperx_alpha::{Mode, Monitor, Snapshot, Status, i18n::Language, scan, studio::saved_language};
 use std::io::{self, Write};
 use std::sync::mpsc;
 #[cfg(feature = "desktop")]
@@ -8,51 +8,50 @@ use std::process::ExitCode;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-fn flag(b: Option<bool>) -> &'static str {
-    match b {
-        None => "?",
-        Some(true) => "sì",
-        Some(false) => "no",
-    }
-}
-
-fn describe(s: &Snapshot) -> String {
-    let mut lines = vec![s.status.label().to_string()];
+fn describe(s: &Snapshot, lang: Language) -> String {
+    let flag = |value| {
+        lang.text(match value {
+            Some(true) => "yes",
+            Some(false) => "no",
+            None => "na",
+        })
+    };
+    let mut lines = vec![lang.text(s.status.message_key()).to_owned()];
+    let mut line = |key: &str, value: &str| lines.push(format!("{:<26} {value}", lang.text(key)));
     if let Some(v) = &s.receiver_firmware {
-        lines.push(format!("Firmware ricevitore    {v}"));
+        line("firmware", v);
     }
     if let Some(c) = &s.cable {
-        lines.push(format!(
-            "Cuffia USB-C           {}  {}",
-            c.product,
-            c.revision.as_deref().unwrap_or("?")
-        ));
+        line(
+            "usb_headset",
+            &format!("{}  {}", c.product, c.revision.as_deref().unwrap_or("?")),
+        );
     }
     if s.status == Status::Connected {
         let h = &s.headset;
-        lines.push(format!(
-            "Batteria               {}",
-            h.battery
-                .map(|b| format!("{b}%"))
-                .unwrap_or_else(|| "?".into())
-        ));
-        lines.push(format!("In carica              {}", flag(h.charging)));
-        lines.push(format!("Asta inserita          {}", flag(h.boom)));
-        lines.push(format!("Mute fisico            {}", flag(h.muted)));
-        lines.push(format!("Ritorno voce           {}", flag(h.sidetone)));
-        lines.push(format!(
-            "Livello di ritorno     {}",
-            h.level.map(|n| n.to_string()).unwrap_or_else(|| "?".into())
-        ));
-        lines.push(format!("Annunci vocali         {}", flag(h.voice)));
-        lines.push(format!(
-            "Spegnimento automatico {}",
-            match h.timer {
-                None => "?".to_string(),
-                Some(0) => "Mai".to_string(),
-                Some(n) => format!("{n} min"),
-            }
-        ));
+        line(
+            "battery",
+            &h.battery
+                .map(|n| format!("{n}%"))
+                .unwrap_or_else(|| "?".into()),
+        );
+        line("charging", flag(h.charging));
+        line("boom", flag(h.boom));
+        line("physical_mute", flag(h.muted));
+        line("sidetone", flag(h.sidetone));
+        line(
+            "sidetone_level",
+            &h.level.map(|n| n.to_string()).unwrap_or_else(|| "?".into()),
+        );
+        line("voice_prompts", flag(h.voice));
+        line(
+            "auto_off",
+            &match h.timer {
+                None => "?".into(),
+                Some(0) => lang.text("never").to_owned(),
+                Some(n) => lang.text("minutes").replace("{n}", &n.to_string()),
+            },
+        );
     }
     lines.join("\n")
 }
@@ -70,20 +69,24 @@ fn watch() -> io::Result<()> {
 }
 
 fn help() {
-    println!(
-        "HyperX Alpha {VERSION}
-  --status        Leggi una volta lo stato delle cuffie
-  --json          Leggi lo stato in JSON
-  --watch         Osserva gli stati in JSON finché non premi Ctrl+C
-  --version       Mostra la versione"
-    );
-    #[cfg(feature = "desktop")]
-    println!(
-        "  senza opzioni   Apri il pannello delle cuffie
-  --read-only     Apri il pannello senza comandi di modifica
-  --demo          Prova il pannello senza collegarti al dispositivo
-  --tray          Avvia nell’area di notifica"
-    );
+    let lang = saved_language();
+    println!("HyperX Alpha {VERSION}");
+    for (flag, key) in [
+        ("--status", "cli_status"),
+        ("--json", "cli_json"),
+        ("--watch", "cli_watch"),
+        ("--version", "cli_version"),
+        #[cfg(feature = "desktop")]
+        ("", "cli_open"),
+        #[cfg(feature = "desktop")]
+        ("--read-only", "desktop_readonly"),
+        #[cfg(feature = "desktop")]
+        ("--demo", "cli_demo"),
+        #[cfg(feature = "desktop")]
+        ("--tray", "desktop_tray"),
+    ] {
+        println!("  {flag:<16}{}", lang.text(key));
+    }
 }
 
 fn main() -> ExitCode {
@@ -96,7 +99,7 @@ fn main() -> ExitCode {
             if args[0] == "--json" {
                 println!("{}", serde_json::to_string(&state).unwrap());
             } else {
-                println!("{}", describe(&state));
+                println!("{}", describe(&state, saved_language()));
             }
             if !matches!(state.status, Status::Connected | Status::Disconnected) {
                 return ExitCode::FAILURE;
@@ -119,14 +122,14 @@ fn main() -> ExitCode {
                 _ => Mode::Live,
             };
             if let Err(e) = desktop::run(mode, args == ["--tray"]) {
-                eprintln!("Impossibile avviare HyperX Alpha. {e}");
+                eprintln!("{} {e}", saved_language().text("cli_launch"));
                 return ExitCode::FAILURE;
             }
         }
         #[cfg(not(feature = "desktop"))]
         [] => help(),
         _ => {
-            eprintln!("Opzione non valida. Usa --help.");
+            eprintln!("{}", saved_language().text("cli_invalid"));
             return ExitCode::from(2);
         }
     }

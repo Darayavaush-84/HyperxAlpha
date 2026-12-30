@@ -4,6 +4,7 @@ mod tray;
 use hyperx_alpha::{
     Change, Mix, Mode, Monitor, Update,
     dsp::{self, Profile},
+    i18n,
     studio::{Edit, Studio, View},
 };
 use std::io;
@@ -44,22 +45,40 @@ fn mixer(
 }
 
 #[tauri::command]
+fn localization(studio: tauri::State<'_, Studio>) -> serde_json::Value {
+    serde_json::json!({
+        "catalogs": i18n::catalogs(),
+        "system": i18n::desktop_language(),
+        "choice": studio.current().language,
+    })
+}
+
+#[tauri::command]
 fn studio_snapshot(studio: tauri::State<'_, Studio>) -> (View, Vec<Profile>) {
     (studio.current(), dsp::presets())
 }
 
 #[tauri::command]
-async fn studio_change(studio: tauri::State<'_, Studio>, edit: Edit) -> Result<View, String> {
+async fn studio_change(
+    app: AppHandle,
+    studio: tauri::State<'_, Studio>,
+    edit: Edit,
+) -> Result<View, String> {
     let link = studio.link.clone();
-    tauri::async_runtime::spawn_blocking(move || link.change(edit))
+    let language_changed = matches!(edit, Edit::Language(_));
+    let view = tauri::async_runtime::spawn_blocking(move || link.change(edit))
         .await
-        .map_err(|_| "Servizio audio interrotto.")?
+        .map_err(|_| "err_audio_interrupted")??;
+    if language_changed {
+        tray::refresh(&app);
+    }
+    Ok(view)
 }
 
 #[tauri::command]
 fn minimize_to_tray(window: WebviewWindow) -> Result<(), &'static str> {
     if window.app_handle().tray_by_id("alpha").is_none() {
-        return Err("Area di notifica non disponibile.");
+        return Err("err_tray");
     }
     // Release the web process when explicitly going to the tray. The normal
     // window close action still quits the app, as does the tray's Exit item.
@@ -67,7 +86,7 @@ fn minimize_to_tray(window: WebviewWindow) -> Result<(), &'static str> {
     tray_only.store(true, Ordering::Release);
     window.destroy().map_err(|_| {
         tray_only.store(false, Ordering::Release);
-        "Impossibile ridurre la finestra."
+        "err_minimize"
     })
 }
 
@@ -111,36 +130,29 @@ pub fn run(mode: Mode, hidden: bool) -> Result<(), Box<dyn std::error::Error>> {
             refresh,
             configure,
             mixer,
+            localization,
             studio_snapshot,
             studio_change,
             minimize_to_tray
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
-            let tray = if mode == Mode::Demo {
-                None
-            } else {
-                Some(tray::create(&handle)?)
-            };
             let output = handle.clone();
             let studio = Studio::start(mode, move |view| {
                 let _ = output.emit("alpha-studio", view);
             })?;
             let link = studio.link.clone();
+            if mode != Mode::Demo {
+                app.manage(tray::create(&handle, studio.current().language)?);
+            }
             app.manage(studio);
-            let mut last = None;
             let monitor = Monitor::desktop(mode, move |update| {
                 link.observe(&update.state);
                 let _ = handle.emit("alpha-state", update);
-                if let Some(t) = &tray {
-                    let display = tray::Display::from_update(update);
-                    if last.as_ref() != Some(&display) {
-                        t.sync(&display, last.as_ref());
-                        last = Some(display);
-                    }
-                }
+                tray::refresh(&handle);
             })?;
             app.manage(monitor);
+            tray::refresh(app.handle());
             if !hidden {
                 show(app.handle())?;
             }

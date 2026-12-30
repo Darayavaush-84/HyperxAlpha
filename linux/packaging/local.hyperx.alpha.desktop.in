@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Name=HyperX Alpha
+Comment=@desktop_comment@
+Exec=hyperx-alpha
+TryExec=hyperx-alpha
+Icon=local.hyperx.alpha
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=@desktop_keywords@
+Actions=Tray;ReadOnly;
+
+[Desktop Action Tray]
+Name=@desktop_tray@
+Exec=hyperx-alpha --tray
+
+[Desktop Action ReadOnly]
+Name=@desktop_readonly@
+Exec=hyperx-alpha --read-only

@@ -1,6 +1,7 @@
 'use strict';
 
-(() => {
+(async () => {
+  if (!await i18n.ready) return;
   const api = window.__TAURI__;
   const bands = [32,64,125,250,500,1000,2000,4000,8000,16000];
   const alerts = ['early','low','critical','full'];
@@ -9,7 +10,7 @@
   let previousNames, closingTimer, pendingSlider, sendingSlider, roomDraft;
   const ambience = $('ambience');
   const writable = () => model && model.mode !== 'read_only' && view && !busy;
-  const db = v => (v > 0 ? '+' : '') + v.toFixed(1).replace('.', ',').replace('-', '−');
+  const db = i18n.db;
   for (const id of ['overview','audio']) {
     $(id+'-tab').addEventListener('click', () => {
       for (const key of ['overview','audio']) {
@@ -59,8 +60,8 @@
   });
 
   function showAmount(amount) {
-    $('ambience-percent').textContent = amount + '%';
-    ambience.setAttribute('aria-valuetext',amount + '%');
+    $('ambience-percent').textContent = i18n.percent(amount);
+    ambience.setAttribute('aria-valuetext',i18n.percent(amount));
   }
   ambience.addEventListener('input',()=>{
     roomDraft = Number(ambience.value);
@@ -74,21 +75,24 @@
   ambience.addEventListener('pointercancel',()=>{roomDraft=null;renderStudio();});
 
   function profiles(a) {
-    const names = JSON.stringify([presets.map(p=>p.name),a.custom.map(p=>p.name),!!a.profile]);
+    const names = JSON.stringify([i18n.code(),presets.map(p=>p.name),a.custom.map(p=>p.name),!!a.profile]);
     if (previousNames !== names) {
       previousNames = names;
       const list = $('profile');
       list.replaceChildren();
       if (!a.profile) {
-        const option = new Option('Modificato','');
+        const option = new Option(t('edited'),'');
         option.disabled = true;
         list.add(option);
       }
-      for (const [label,items] of [['Predefiniti',presets],['Personali',a.custom]]) {
+      for (const [label,items] of [[t('presets'),presets],[t('custom'),a.custom]]) {
         if (!items.length) continue;
         const group = document.createElement('optgroup');
         group.label = label;
-        for (const p of items) group.append(new Option(p.name,p.name));
+        for (const p of items) {
+          const key = 'preset_' + p.name.toLowerCase().replaceAll(' ', '_');
+          group.append(new Option(items === presets ? t(key) : p.name, p.name));
+        }
         list.append(group);
       }
     }
@@ -103,9 +107,10 @@
     const editable = writable();
     const h = view.remaining_hours;
     $('remaining').hidden = h == null || !connection || !!model.state.cable || model.state.headset.charging !== false;
-    $('remaining').textContent = h == null ? '' : h < 1 ? 'Meno di un’ora stimata' : 'Circa ' + h + (h === 1 ? ' ora' : ' ore') + ' di autonomia';
+    $('remaining').textContent = h == null ? '' : h < 1 ? t('hours_short') : t('hours_left', {hours:h});
     for (const name of alerts) $(name).checked = view.alerts[name];
-    for (const id of ['profile','eq-on','flat','save-profile','manage-profile','spatial','alerts','reset-history','retry']) $(id).disabled = !editable;
+    for (const id of ['language','profile','eq-on','flat','save-profile','manage-profile','spatial','alerts','reset-history','retry']) $(id).disabled = !editable;
+    $('language').value = view.language;
     $('eq-on').setAttribute('aria-checked',String(a.enabled));
     profiles(a);
     for (const [i,{fader,display}] of sliders.entries()) {
@@ -116,13 +121,13 @@
       }
     }
     $('headroom').textContent = a.enabled
-      ? 'Compensazione EQ  ' + db(view.plan.preamp_db) + ' dB'
-      : 'Equalizzatore spento. Puoi preparare un profilo.';
+      ? t('eq_compensation', {db:db(view.plan.preamp_db)})
+      : t('eq_off');
     for (const radio of modes) radio.checked = radio.value === a.spatial;
     const engine = view.engine;
     const source = engine.source_channels;
-    const input = source === 2 ? 'Sorgente stereo' : source === 1 ? 'Sorgente mono'
-      : source ? 'Ingresso a ' + source + ' canali' : 'HyperX';
+    const input = source === 2 ? t('source_stereo') : source === 1 ? t('source_mono')
+      : source ? t('source_multi',{count:source}) : 'HyperX';
     const stereo = a.spatial === 'stereo';
     $('room').hidden = stereo;
     ambience.disabled = stereo || (!editable && sendingSlider !== 'ambience');
@@ -130,45 +135,54 @@
       ambience.value = a.ambience;
       showAmount(a.ambience);
     }
-    const reflections = a.spatial === '5.1' ? 'Riflessioni posteriori' : 'Riflessioni laterali e posteriori';
-    $('spatial-info').textContent = stereo
-      ? 'Stereo senza virtualizzazione.'
-      : source === 2 ? (a.ambience ? reflections + ' dai due canali.' : 'Ambiente spento. Restano i due canali originali.')
-      : source === 1 ? 'Sorgente a un solo canale.'
-      : source > 2 ? 'Elaborazione multicanale per cuffie.'
-      : a.ambience ? reflections + ' dai canali anteriori.' : 'Solo i canali della sorgente.';
+    const rear = a.spatial === '5.1';
+    $('spatial-info').textContent = stereo ? t('stereo_hint')
+      : source === 2 ? (a.ambience ? t(rear ? 'rear_stereo' : 'side_stereo') : t('room_off_hint'))
+      : source === 1 ? t('mono_hint')
+      : source > 2 ? t('multichannel_hint')
+      : a.ambience ? t(rear ? 'rear_front' : 'side_front') : t('source_only');
     const effect = stereo
-      ? (view.plan.gains_db.some(v => v !== 0) ? 'Stereo con EQ' : 'Stereo senza effetti spaziali')
-      : source === 2 && !a.ambience ? 'Ambiente spento' : a.spatial + ' virtuale';
-    $('graph').textContent = model.mode === 'demo' ? 'Anteprima · Nessun filtro sul sistema' : model.mode === 'read_only' ? 'Configurazione salvata · Sola lettura'
-      : !connection ? 'In attesa delle cuffie' : engine.error || (engine.active
-        ? input + ' · ' + effect : 'Uscita diretta senza filtri software');
+      ? (view.plan.gains_db.some(v => v !== 0) ? t('stereo_eq') : t('stereo_dry'))
+      : source === 2 && !a.ambience ? t('room_off') : t('virtual',{mode:a.spatial});
+    $('graph').textContent = model.mode === 'demo' ? t('preview') : model.mode === 'read_only' ? t('saved_readonly')
+      : !connection ? t('waiting_headset') : engine.error ? t(engine.error) : (engine.active
+        ? input + ' · ' + effect : t('direct'));
     $('graph').dataset.state = engine.error ? 'warning' : engine.active ? 'active' : '';
     $('retry').hidden = !engine.error;
-    $('history-info').textContent = view.warning || 'Servono almeno 5 ore di uso e 5 punti di scarica. I dati restano sul PC.';
+    $('history-info').textContent = view.warning ? t(view.warning)
+      : view.missed_battery != null ? t('notify_failed',{level:view.missed_battery}) : t('history_hint');
   }
   window.renderStudio = renderStudio;
 
   function acceptStudio(data) {
     if (view && data.revision < view.revision) return;
-    if (data.warning && data.warning !== view?.warning) inform(data.warning);
-    if (data.engine.error && data.engine.error !== view?.engine.error) inform(data.engine.error);
+    const changed = i18n.apply(data.language);
+    if (changed) {
+      cancelReset();
+      inform('');
+    }
+    if (data.warning && data.warning !== view?.warning) inform(t(data.warning));
+    if (data.missed_battery != null && data.missed_battery !== view?.missed_battery) {
+      inform(t('notify_failed',{level:data.missed_battery}));
+    }
+    if (data.engine.error && data.engine.error !== view?.engine.error) inform(t(data.engine.error));
     view = data;
-    renderStudio();
+    if (changed) render();
+    else renderStudio();
   }
 
   async function edit(kind,value) {
     if (!writable()) return false;
     busy = true;
-    for (const id of ['profile','eq-on','flat','save-profile','manage-profile','spatial','alerts','reset-history','retry','profile-confirm','delete-profile']) $(id).disabled = true;
+    for (const id of ['language','profile','eq-on','flat','save-profile','manage-profile','spatial','alerts','reset-history','retry','profile-confirm','delete-profile']) $(id).disabled = true;
     if (sendingSlider !== 'gains') for (const {fader} of sliders) fader.disabled = true;
     if (sendingSlider !== 'ambience') ambience.disabled = true;
     try {
       acceptStudio(await api.core.invoke('studio_change',{edit:value === undefined ? {kind} : {kind,value}}));
       return true;
     } catch (e) {
-      if ($('profile-dialog').open) $('profile-error').textContent = String(e);
-      else inform(String(e));
+      if ($('profile-dialog').open) $('profile-error').textContent = t(String(e));
+      else inform(t(String(e)));
       return false;
     } finally {
       busy = false;
@@ -196,20 +210,21 @@
       renderStudio();
     }
   }
+  $('language').addEventListener('change',e=>edit('language',e.target.value));
   $('eq-on').addEventListener('click',()=>audio({action:'enable',enabled:!view.audio.enabled}));
   $('profile').addEventListener('change',e=>audio({action:'select',name:e.target.value}));
-  $('flat').addEventListener('click',()=>audio({action:'select',name:'Flat'}));
+  $('flat').addEventListener('click',()=>audio({action:'select',name:t('preset_flat')}));
   $('retry').addEventListener('click',()=>edit('retry'));
   for (const radio of modes) radio.addEventListener('change',()=>audio({action:'spatial',spatial:radio.value}));
   for (const key of alerts) $(key).addEventListener('change',()=>edit('alerts',{...view.alerts,[key]:$(key).checked}));
   const reset = $('reset-history');
-  const cancelReset = () => { clearTimeout(closingTimer); reset.textContent = 'Azzera storico'; closingTimer = null; };
+  const cancelReset = () => { clearTimeout(closingTimer); reset.textContent = t('reset_history'); closingTimer = null; };
   reset.addEventListener('click',async ()=>{
     if (closingTimer) {
       cancelReset();
-      if (await edit('reset_history')) $('history-info').textContent = 'Storico azzerato. La stima ripartirà dai prossimi dati.';
+      if (await edit('reset_history')) $('history-info').textContent = t('history_cleared');
     } else {
-      reset.textContent = 'Conferma azzeramento';
+      reset.textContent = t('confirm_reset');
       closingTimer = setTimeout(cancelReset,4500);
     }
   });
@@ -220,14 +235,14 @@
   function clearConfirmation(){
     confirmAction = '';
     $('profile-error').textContent = '';
-    $('profile-confirm').textContent = profileMode === 'save' ? 'Salva' : 'Rinomina';
-    $('delete-profile').textContent = 'Elimina';
+    $('profile-confirm').textContent = profileMode === 'save' ? t('save') : t('rename');
+    $('delete-profile').textContent = t('delete');
   }
   function showDialog(mode) {
     if (!writable()) return;
     profileMode = mode;
     const save = mode === 'save';
-    $('profile-title').textContent = save ? 'Salva profilo' : 'Gestisci profilo';
+    $('profile-title').textContent = save ? t('save_profile') : t('manage_profile');
     nameInput.value = save ? '' : view.audio.profile;
     $('delete-profile').hidden = save;
     clearConfirmation();
@@ -245,8 +260,8 @@
     const exists = view.audio.custom.some(p=>p.name===name);
     if (profileMode === 'save' && exists && confirmAction !== 'overwrite') {
       confirmAction = 'overwrite';
-      $('profile-error').textContent = 'Esiste già un profilo con questo nome.';
-      $('profile-confirm').textContent = 'Sovrascrivi';
+      $('profile-error').textContent = t('err_duplicate');
+      $('profile-confirm').textContent = t('overwrite');
       return;
     }
     const change = profileMode === 'save' ? {action:'save',name,overwrite:exists}
@@ -256,19 +271,17 @@
   $('delete-profile').addEventListener('click',async ()=>{
     if (confirmAction !== 'delete') {
       confirmAction = 'delete';
-      $('delete-profile').textContent = 'Conferma eliminazione';
-      $('profile-error').textContent = 'La curva corrente resterà attiva.';
+      $('delete-profile').textContent = t('confirm_delete');
+      $('profile-error').textContent = t('keep_curve');
     } else if (await audio({action:'delete',name:view.audio.profile})) dialog.close();
   });
-  if (api) (async () => {
-    try {
-      await api.event.listen('alpha-studio',e=>acceptStudio(e.payload));
-      const [initial,items] = await api.core.invoke('studio_snapshot');
-      presets = items;
-      acceptStudio(initial);
-      renderStudio();
-    } catch {
-      $('graph').textContent = 'Servizio audio non disponibile.';
-    }
-  })();
+  try {
+    await api.event.listen('alpha-studio',e=>acceptStudio(e.payload));
+    const [initial,items] = await api.core.invoke('studio_snapshot');
+    presets = items;
+    acceptStudio(initial);
+    renderStudio();
+  } catch {
+    $('graph').textContent = t('err_audio');
+  }
 })();

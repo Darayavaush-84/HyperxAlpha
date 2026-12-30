@@ -6,8 +6,8 @@ use serde_json::{Value, json};
 use std::process::{Command, Stdio};
 
 const NODE: &str = "PipeWire:Interface:Node";
-const AUDIO_ERROR: &str = "PipeWire non risponde. Controlla il servizio audio.";
-const NO_TARGET: &str = "Uscita stereo USB HyperX non disponibile.";
+const AUDIO_ERROR: &str = "err_pipewire";
+const NO_TARGET: &str = "err_no_output";
 
 fn run(tool: &str, args: &[&str]) -> Result<Vec<u8>, String> {
     let output = Command::new("/usr/bin/timeout")
@@ -25,7 +25,7 @@ fn run(tool: &str, args: &[&str]) -> Result<Vec<u8>, String> {
 
 pub(super) fn snapshot() -> Result<Vec<Value>, String> {
     let data = run("/usr/bin/pw-dump", &["-N", "-i", "0"])?;
-    serde_json::from_slice(&data).map_err(|_| "Dati PipeWire non leggibili.".into())
+    serde_json::from_slice(&data).map_err(|_| "err_pipewire_data".into())
 }
 
 pub(super) fn discover(objects: &[Value]) -> Result<Target, String> {
@@ -41,7 +41,7 @@ pub(super) fn discover(objects: &[Value]) -> Result<Target, String> {
                 )
             })
     }) {
-        return Err("Per i filtri serve WirePlumber 0.5 o successivo.".into());
+        return Err("err_wireplumber".into());
     }
     let mut candidates = objects.iter().filter(|o| {
         let p = &o["info"]["props"];
@@ -64,7 +64,7 @@ pub(super) fn discover(objects: &[Value]) -> Result<Target, String> {
     });
     let device = candidates.next().ok_or(NO_TARGET)?;
     if candidates.next().is_some() {
-        return Err("Sono presenti più uscite HyperX compatibili.".into());
+        return Err("err_outputs".into());
     }
     let p = &device["info"]["props"];
     Ok(Target {
