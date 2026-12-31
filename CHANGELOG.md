@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2
+
+- Install or update HyperX Alpha from GitHub with one command on Arch Linux and CachyOS x86_64.
+- Verify the package checksum, name, version and architecture before installation. Use `--check` to verify the download without installing.
+- Skip reinstalling the current version and prevent downgrades.
+- Update the English and Italian installation guides with both automatic and manual instructions.
+
 ## 0.3.1
 
 - Fix a false “Receiver in use” warning that disabled headset controls in games running under Wine, including during Discord calls.

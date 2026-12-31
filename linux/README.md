@@ -1,6 +1,26 @@
-# HyperX Alpha 0.3.1
+# HyperX Alpha 0.3.2
 
 Pannello indipendente in Rust e Tauri per le **HyperX Cloud Alpha Wireless di prima generazione** con dongle USB HP `03f0:098d`. Usa il driver audio USB di Linux e gestisce i comandi proprietari tramite HID.
+
+## Installare o aggiornare da GitHub
+
+Su **Arch Linux e CachyOS x86_64** apri un terminale come utente normale ed esegui lo stesso comando per la prima installazione e per gli aggiornamenti.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Darayavaush-84/HyperxAlpha/main/setup.sh | bash
+```
+
+Il comando esegue [setup.sh dal ramo main](https://github.com/Darayavaush-84/HyperxAlpha/blob/main/setup.sh). Scarica il pacchetto già compilato dell’ultima release e ne controlla SHA-256, nome, versione e architettura. Solo l’installazione con Pacman richiede `sudo`. Leggi il riepilogo e conferma dal terminale.
+
+Se l’app è aperta, quando richiesto scegli **Esci** nell’area di notifica e premi Invio nel terminale. Le impostazioni e i profili restano salvati. Lo script evita di reinstallare la stessa versione e di tornare a una precedente. Al termine riapri **HyperX Alpha** dal menu.
+
+Per verificare il download senza installare nulla e senza chiudere l’app puoi usare l’opzione `--check`.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Darayavaush-84/HyperxAlpha/main/setup.sh | bash -s -- --check
+```
+
+Il checksum pubblicato nella stessa release verifica l’integrità del file. Manca una firma indipendente. Per l’[installazione manuale](#installazione-manuale) puoi anche scaricare il pacchetto e il file dei checksum separatamente.
 
 ## Avvio
 
@@ -79,21 +99,32 @@ Lingua, profili, stato degli effetti e soglie vengono scritti in `$XDG_CONFIG_HO
 
 Il pacchetto contiene eseguibile, voce del menu, icona, documentazione, licenze e una regola udev limitata all’interfaccia HID del dongle. Il permesso segue la sessione locale attiva. Le interfacce audio, seriale e USB-C restano invariate.
 
+### Installazione manuale
+
+Scarica `hyperx-alpha-0.3.2-1-x86_64.pkg.tar.zst` e `SHA256SUMS` dalla [release 0.3.2](https://github.com/Darayavaush-84/HyperxAlpha/releases/tag/0.3.2) in una cartella vuota. Chiudi l’app anche nell’area di notifica. Apri un terminale nella cartella ed esegui le due righe insieme.
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS &&
+  sudo pacman -U ./hyperx-alpha-0.3.2-1-x86_64.pkg.tar.zst
+```
+
+Se il ricevitore era già inserito e compare «Accesso negato», ricollegalo al termine di eventuali chiamate. Per disinstallare il pacchetto usa `sudo pacman -R hyperx-alpha`.
+
+### Compilazione dai sorgenti
+
 Gli effetti usano PipeWire con filter-chain, WirePlumber 0.5 o successivo, libmysofa e il limitatore LADSPA incluso in swh-plugins. Per il mixer servono PipeWire Pulse e pactl. Le notifiche usano libnotify. Per creare il pacchetto servono Rust stabile con Cargo, GTK 3, WebKitGTK 4.1, libayatana-appindicator, gli strumenti di base di Arch, pkgconf, desktop-file-utils, Node.js e systemd. Il primo build può richiedere la rete per le dipendenze in `Cargo.lock`. Lo script prepara il pacchetto senza installarlo.
 
 ```sh
 ./packaging/package.sh
-cd dist/0.3.1-1
+cd dist/0.3.2-1
 sha256sum -c SHA256SUMS
 ```
 
 Prima dell’aggiornamento chiudi la versione in esecuzione anche nella tray. Dalla cartella del pacchetto verificato puoi installare con il comando seguente.
 
 ```sh
-sudo pacman -U ./hyperx-alpha-0.3.1-1-x86_64.pkg.tar.zst
+sudo pacman -U ./hyperx-alpha-0.3.2-1-x86_64.pkg.tar.zst
 ```
-
-Se il ricevitore era già inserito e compare «Accesso negato», ricollegalo al termine di eventuali chiamate. Per disinstallare il pacchetto usa `sudo pacman -R hyperx-alpha`.
 
 ## Verifiche
 

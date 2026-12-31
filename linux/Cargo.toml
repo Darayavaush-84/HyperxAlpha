@@ -1,6 +1,6 @@
 [package]
 name = "hyperx-alpha"
-version = "0.3.1"
+version = "0.3.2"
 edition = "2024"
 description = "Controlli ed effetti audio Linux per HyperX Cloud Alpha Wireless"
 publish = false

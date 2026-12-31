@@ -18,8 +18,8 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/Darayavaush-84/HyperxAlpha/releases/latest">Download latest release</a></strong> ·
-  <a href="#installation">Installation</a> ·
+  <strong><a href="#installation">Install or update</a></strong> ·
+  <a href="https://github.com/Darayavaush-84/HyperxAlpha/releases/latest">Latest release</a> ·
   <a href="#troubleshooting">Troubleshooting</a> ·
   <a href="linux/README.md">Guida in italiano</a> ·
   <a href="CHANGELOG.md">Changelog</a>
@@ -36,38 +36,55 @@
 
 **Arch Linux and CachyOS · x86_64** · PipeWire and WirePlumber 0.5 or later
 
-The prebuilt package supports the [first-generation Cloud Alpha Wireless](#supported-devices) with USB receiver `03f0:098d`. No compilation required.
+Install or update HyperX Alpha for the [first-generation Cloud Alpha Wireless](#supported-devices) with USB receiver `03f0:098d`. Run this command in a terminal as your regular user.
 
-### 1. Download both files
+```sh
+curl -fsSL https://raw.githubusercontent.com/Darayavaush-84/HyperxAlpha/main/setup.sh | bash
+```
 
-Save both files from [release 0.3.1](https://github.com/Darayavaush-84/HyperxAlpha/releases/tag/0.3.1) in one empty folder. Keep their original names.
+This runs [setup.sh from main](https://github.com/Darayavaush-84/HyperxAlpha/blob/main/setup.sh). It downloads the latest prebuilt package, checks its SHA-256 checksum, name, version and architecture, then asks Pacman to install it with `sudo`. Review the transaction before confirming. No compilation required.
 
-- [**hyperx-alpha-0.3.1-1-x86_64.pkg.tar.zst**](https://github.com/Darayavaush-84/HyperxAlpha/releases/download/0.3.1/hyperx-alpha-0.3.1-1-x86_64.pkg.tar.zst) · Application package. Leave it compressed.
-- [**SHA256SUMS**](https://github.com/Darayavaush-84/HyperxAlpha/releases/download/0.3.1/SHA256SUMS) · Checksums for this release.
+**Updating?** Use the same command. If prompted, choose **Quit** in the system tray and press Enter in the terminal. Your saved profiles stay in place. The installer skips the current version and refuses downgrades.
 
-### 2. Verify and install
+<details>
+<summary>Check the download without installing</summary>
 
-Open a terminal in that folder and run both lines together.
+```sh
+curl -fsSL https://raw.githubusercontent.com/Darayavaush-84/HyperxAlpha/main/setup.sh | bash -s -- --check
+```
+
+This checks the release package without requesting administrator privileges or closing the app. The checksum comes from the same GitHub release. It verifies file integrity and provides no independent signature.
+
+</details>
+
+<details>
+<summary>Install manually without running the script</summary>
+
+Save both files from [release 0.3.2](https://github.com/Darayavaush-84/HyperxAlpha/releases/tag/0.3.2) in one empty folder. Keep their original names.
+
+- [**hyperx-alpha-0.3.2-1-x86_64.pkg.tar.zst**](https://github.com/Darayavaush-84/HyperxAlpha/releases/download/0.3.2/hyperx-alpha-0.3.2-1-x86_64.pkg.tar.zst) · Application package. Leave it compressed.
+- [**SHA256SUMS**](https://github.com/Darayavaush-84/HyperxAlpha/releases/download/0.3.2/SHA256SUMS) · Checksums for this release.
+
+Quit any running instance from the tray. Open a terminal in that folder and run both lines together.
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS &&
-  sudo pacman -U ./hyperx-alpha-0.3.1-1-x86_64.pkg.tar.zst
+  sudo pacman -U ./hyperx-alpha-0.3.2-1-x86_64.pkg.tar.zst
 ```
 
 Confirm the installation when the package check reports `OK`. The package includes a desktop launcher and a USB permission rule for the receiver.
 
-### 3. Connect and launch
+</details>
+
+### Connect and launch
 
 Plug in the receiver, turn on the headset and open **HyperX Alpha** from the application menu or run `hyperx-alpha` as your regular user.
 
 **Overview** should show **Connected** and your battery level. Select the headset in your desktop sound settings if audio is playing elsewhere.
 
-### Update or uninstall
+### Uninstall
 
-First choose **Quit** from the system tray. This stops active audio effects.
-
-- **Update** · Repeat the installation with both files from the [latest release](https://github.com/Darayavaush-84/HyperxAlpha/releases/latest), using the new package filename. Reopen the app to resume your saved profiles.
-- **Uninstall** · Run `sudo pacman -R hyperx-alpha`. Preferences and battery history stay in your home directory.
+Choose **Quit** from the system tray to stop any active audio effects. Run `sudo pacman -R hyperx-alpha`. Preferences and battery history stay in your home directory.
 
 ## Features
 
@@ -106,7 +123,7 @@ The app follows your desktop language. Switch the window and tray menu instantly
 | Receiver not found | Check the [receiver ID](#supported-devices) and try another USB port. |
 | Headset disconnected | The receiver is ready. Turn on the headset. |
 | Access denied | After any active calls, unplug the receiver and plug it back in to apply the USB permission rule. |
-| Receiver in use | Check for another headset controller in the tray or a terminal. If this happens during a Wine game on 0.3.0 or earlier, [update HyperX Alpha](#update-or-uninstall). |
+| Receiver in use | Check for another headset controller in the tray or a terminal. If this happens during a Wine game on 0.3.0 or earlier, [update HyperX Alpha](#installation). |
 | No audible effect | Check the HyperX output. Enable **Equalizer** and select **Gaming**, or try **7.1** with **Ambience** above 0%. |
 | No battery estimate yet | The estimate needs five hours of observed use and a drop of at least five percentage points. |
 
@@ -118,12 +135,14 @@ The app follows your desktop language. Switch the window and tray menu instantly
 Install `base-devel` and the runtime, build and test dependencies in the [PKGBUILD template](linux/packaging/PKGBUILD.in). From the repository root, run these commands as your regular user.
 
 ```sh
-cd linux
-./packaging/package.sh
-cd dist/0.3.1-1
+cd linux &&
+  ./packaging/package.sh &&
+  cd dist/0.3.2-1 &&
+  sha256sum --check SHA256SUMS &&
+  sudo pacman -U ./hyperx-alpha-0.3.2-1-x86_64.pkg.tar.zst
 ```
 
-The script builds and tests the package. Continue with [step 2](#2-verify-and-install) from the output directory.
+The build script runs the app tests before packaging. The final two lines verify the local build and install it. To test the installer separately, run `python3 -IB tests/setup.py` from the repository root. Those tests run offline with simulated downloads and package management.
 
 </details>
 

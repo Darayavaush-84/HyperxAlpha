@@ -25,7 +25,7 @@ async function run(browser) {
   });
   await page.addInitScript((catalogs) => {
     const data = {
-      mode:'live', revision:1, completed:0, version:'0.3.1', error:null,
+      mode:'live', revision:1, completed:0, version:'0.3.2', error:null,
       mixer:{input:{serial:'2',percent:90,muted:false},output:{serial:'1',percent:70,muted:false}},
       state:{status:'connected', generation:2, last_sync:1789384421, receiver_firmware:'4.1.0.7',
         cable:{product:'03f0:0b8d', revision:'3.1.0.7'},
